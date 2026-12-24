@@ -320,3 +320,177 @@ details.prep li{margin:6px 0}
 .pick{display:grid;gap:12px}
 .sp.off .sph span{font-size:15px;font-weight:400;color:#a9b2c7}
 .sect{font-size:22px;margin:28px 0 0}.sect small{font-size:14px;font-weight:400;color:var(--mute);margin-left:8px}
+
+/* =====================================================================
+   Direction artistique v5 : thriller cyber aux couleurs de la Cavec
+   (marine profond, bleu Cavec lumineux, framboise pour la menace)
+   ===================================================================== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0a1120;--ink:#eaf0fa;--mute:#9eb0cc;--line:#ffffff1c;--soft:#ffffff0b;--panel:#111b31;--glow:0 0 0 1px #2FA8E155,0 10px 40px -12px #2FA8E1aa}
+body,body.crise{background:#0a1120;color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(1100px 700px at 88% -12%,#2FA8E130,transparent 60%),
+  radial-gradient(800px 600px at -8% 112%,#E000611f,transparent 62%),
+  linear-gradient(#ffffff07 1px,transparent 1px) 0 0/36px 36px,
+  linear-gradient(90deg,#ffffff07 1px,transparent 1px) 0 0/36px 36px,#0a1120}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#00000080)}
+h1,h2,h3{letter-spacing:-.015em}
+header.top{background:#0a1120cc;backdrop-filter:blur(12px);border-bottom:1px solid #ffffff14;position:sticky;top:0;z-index:20}
+header.top .logo-l{display:none}header.top .logo-d{display:inline}
+header.top a{color:#cfe0f5}
+.sndb{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 14px;border-radius:20px;background:#ffffff0d;border:1px solid #ffffff26;color:#eaf0fa;font-size:14px}
+.sndb svg{width:18px;height:18px}
+.sndb[aria-pressed=true]{border-color:#2FA8E1;box-shadow:0 0 16px -4px #2FA8E1}
+
+/* boutons et champs */
+button{background:#ffffff0a;border:1px solid #ffffff26;color:var(--ink);border-radius:12px}
+button:hover{border-color:#2FA8E1aa;background:#2FA8E114}
+button.pri{background:linear-gradient(180deg,#3bb4ee,#1f93d3);border:0;color:#fff;box-shadow:0 10px 28px -10px #2FA8E1}
+button.pri:hover{filter:brightness(1.08)}
+button.danger{background:linear-gradient(180deg,#f0217a,#c6004f);border:0;box-shadow:0 10px 28px -10px #E00061}
+input{background:#0d172b;border:1px solid #ffffff2e;color:var(--ink)}
+input:focus{border-color:#2FA8E1;box-shadow:0 0 0 3px #2FA8E133;outline:0}
+.opt{background:#ffffff08;border:1px solid #ffffff1f;padding:14px 16px;border-radius:14px;line-height:1.4}
+.opt:hover{border-color:#2FA8E1;background:#2FA8E112}
+.opt.sel{border-color:#2FA8E1;background:#2FA8E126;box-shadow:inset 3px 0 0 #2FA8E1}
+.seg button{border-radius:999px}
+.seg button.on{background:#2FA8E12e;border-color:#2FA8E1}
+.seg button.on.bad{background:#E000612e;border-color:#E00061}
+
+/* cartes et titres */
+.card{background:linear-gradient(180deg,#13203a,#0f1a30);border:1px solid #ffffff17;border-radius:24px;box-shadow:0 30px 70px -40px #000,inset 0 1px 0 #ffffff12}
+.card h2{font-size:clamp(28px,3.8vw,42px);color:#fff}
+.eyebrow{display:inline-block;padding:4px 12px;border-radius:999px;background:#2FA8E11f;color:#7fd0f6;font-size:13px;letter-spacing:.03em;margin-bottom:10px}
+.lead{color:#b4c3dc}
+.fb{background:#ffffff0a;color:#dbe6f5;border-left-width:4px;border-radius:12px}
+.hint{border-color:#2FA8E1aa;background:#2FA8E10f}
+.note{color:#8ea2c2}
+.item{background:#ffffff06;border-color:#ffffff1a}
+.found span{background:#2FA8E11f;color:#bfe6fa}
+
+/* accueil */
+.hero{background:linear-gradient(135deg,#14244a 0%,#0e1a35 60%,#1a1030 100%);border:1px solid #ffffff1a;box-shadow:0 40px 80px -50px #000}
+.tile{background:#ffffff08;border:1px solid #ffffff1a;color:var(--ink)}
+.tile:hover{border-color:#2FA8E1;box-shadow:var(--glow)}
+.tile.alt{background:#2FA8E10d}
+.tile span{color:#9eb0cc}
+.sect{color:#fff}
+
+/* bandeau de mission */
+.mission{background:linear-gradient(90deg,#13244a,#101b33);border:1px solid #ffffff1f;box-shadow:0 20px 50px -30px #000,inset 0 1px 0 #ffffff14;border-radius:22px;position:sticky;top:58px;z-index:10}
+.mission .v{font-size:32px;text-shadow:0 0 18px #2FA8E188}
+.mission .mr{text-align:right;display:grid;justify-items:end;gap:2px}
+.mthreat{display:grid;gap:4px;width:170px;margin-top:6px}
+.mthreat span{font-size:11px;color:#ffb3cf;letter-spacing:.04em}
+.mthreat i{display:block;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+.mthreat b{display:block;height:100%;background:linear-gradient(90deg,#2FA8E1,#E00061);transition:width .8s}
+.tiles b{border-color:#ffffff33;color:#ffffff33;background:#00000026}
+.tiles b.got{background:linear-gradient(180deg,#3bb4ee,#1f93d3);box-shadow:0 0 18px -2px #2FA8E1;color:#fff}
+.track span{background:#ffffff08;color:#8ea2c2;border:1px solid #ffffff12}
+.track span.ok{background:#2FA8E126;color:#cfeefc;border-color:#2FA8E155}
+.track span.cur{border-color:#2FA8E1;color:#fff;box-shadow:0 0 14px -4px #2FA8E1}
+.roles span{background:#ffffff0a;border:1px solid #ffffff1a;padding:8px 14px}
+.reveal .lt{background:radial-gradient(circle at 30% 25%,#5cc6f5,#1f93d3);box-shadow:0 0 0 8px #2FA8E122,0 0 60px #2FA8E1aa}
+.atk{background:#E000610f;border-color:#E0006166}
+.big{text-shadow:0 0 30px #2FA8E188}
+
+/* l'écran de messagerie devient un vrai moniteur */
+.ol{box-shadow:0 0 0 10px #05080f,0 0 0 11px #ffffff1f,0 40px 90px -30px #000;margin:20px 10px 10px;border:0}
+.sigc{margin-top:16px;font-size:13px;color:#242424;line-height:1.45}
+.sigc .sm{color:#0f6cbd;text-decoration:underline}
+.sigc .sigrow{display:flex;gap:14px;align-items:center;margin-top:10px}
+.sigc .sigrow img{height:38px;padding-right:14px;border-right:1px solid #bbb}
+.sigc .sigrow div{font-size:11px;color:#192643}
+.sigc .eco{font-size:10px;color:#3a7d44;font-style:italic;margin-top:8px}
+.lucca{background:#f3f5f8;border-radius:10px;padding:16px;margin:6px 0}
+.lucca .lt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lucca .lic{width:30px;height:30px;border-radius:50%;background:#14b8a6;box-shadow:inset 0 0 0 7px #ccf2ec}
+.lucca .lt b{font-size:17px;color:#1b2a4a}
+.lucca .ls{margin-left:auto;font-size:13px;color:#1b2a4a}
+.lucca .ls.ko{color:#c42b1c;font-weight:700}
+.lucca .lb{background:#fff;border-radius:8px;padding:16px;margin-top:12px}
+.lucca .lf{font-size:11px;color:#7a8599;margin-top:10px;text-align:center}
+.lucca.fk .lic{background:#16a394;box-shadow:inset 0 0 0 7px #d5efe9}
+
+/* l'appel : un poste téléphonique de bureau */
+.desk{background:linear-gradient(180deg,#c9b28d,#b89f78);border-radius:18px;padding:22px;display:grid;place-items:center;box-shadow:inset 0 -8px 0 #a58c66}
+.dphone{display:grid;grid-template-columns:70px minmax(0,1fr);gap:0;width:min(560px,100%);filter:drop-shadow(0 16px 20px #0007)}
+.dphone .hand{background:linear-gradient(90deg,#1a1b1e,#2c2e33);border-radius:30px;min-height:240px;margin-right:-10px;z-index:1;box-shadow:inset -4px 0 8px #0006}
+.dphone.ringing .hand{animation:shake .25s infinite}
+@keyframes shake{25%{transform:translate(-2px,-2px) rotate(-2deg)}75%{transform:translate(2px,0) rotate(2deg)}}
+.dbody{background:linear-gradient(180deg,#3a3d43,#2a2c31);border-radius:16px;padding:16px 16px 16px 26px;display:grid;gap:12px}
+.lcd{background:linear-gradient(180deg,#bfd1b2,#a9c09a);color:#1d2b16;border-radius:8px;padding:12px 14px;font-family:"Courier New",monospace;display:grid;gap:2px;box-shadow:inset 0 2px 6px #0004}
+.lcd .k{font-size:12px}.lcd b{font-size:22px}
+.lcd.ring{animation:blink 1s infinite}
+@keyframes blink{50%{background:linear-gradient(180deg,#e3f0d8,#c8deb8)}}
+.dbtns{display:flex;gap:8px;flex-wrap:wrap}
+.dbtns .pickup{background:linear-gradient(180deg,#22c55e,#15803d);border:0;color:#fff;font-weight:700;min-width:160px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #22c55e33}}
+.dbtns .sec{background:#ffffff14;border-color:#ffffff2e;color:#fff;font-size:14px}
+.dbody .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.dbody .keys span{background:#4a4d54;color:#ddd;border-radius:6px;text-align:center;padding:5px 0;font-size:13px;box-shadow:0 2px 0 #1c1d20}
+.chat .them{background:#ffffff0d}.chat .me{background:#2FA8E126}
+
+/* autres canaux : maquettes réalistes */
+.ch{background:#ffffff06;border:1px solid #ffffff17;border-radius:20px}
+.mock.teams{background:#f5f5f5;border:0;border-radius:12px;padding:0;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
+.mock.teams .tbar{display:flex;align-items:center;gap:8px;background:#4b53bc;color:#fff;padding:8px 10px}
+.mock.teams .tlogo{width:22px;height:22px;border-radius:5px;background:#fff;color:#4b53bc;display:grid;place-items:center;font-weight:800;font-size:13px}
+.mock.teams .tsearch{margin-left:auto;background:#ffffff33;border-radius:4px;padding:2px 10px;font-size:12px}
+.mock.teams .twarn{background:#fff4ce;color:#5c4400;font-size:12px;padding:8px 12px;border-bottom:1px solid #f0e0a0}
+.mock.teams .tmsg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px}
+.mock.teams .tav{width:32px;height:32px;border-radius:50%;background:#e8d5f5;display:grid;place-items:center;font-size:12px;font-weight:700}
+.mock.teams .tmail{font-size:11px;color:#616161}
+.mock.teams .tb{background:#fff;border-radius:6px;padding:10px;margin-top:6px;box-shadow:0 1px 2px #0002}
+.mock.teams small{color:#616161}
+.mock.teams .tin{margin:0 12px 12px;border:1px solid #ddd;border-bottom:2px solid #4b53bc;border-radius:4px;padding:6px 10px;color:#999;font-size:13px;background:#fff}
+.mock.sms{background:#000;color:#fff;border-radius:28px;padding:10px 14px 14px;border:6px solid #2b2b2e;font-family:-apple-system,"Segoe UI",Arial,sans-serif}
+.mock.sms .sbar{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 6px}
+.mock.sms .shead{text-align:center;padding:8px 0;border-bottom:1px solid #222;display:grid;justify-items:center;gap:2px}
+.mock.sms .sav{width:40px;height:40px;border-radius:50%;background:linear-gradient(#9aa0a6,#6b7177);display:grid;place-items:center;font-weight:700}
+.mock.sms small{color:#8e8e93;font-size:11px}
+.mock.sms .sday{text-align:center;font-size:11px;color:#8e8e93;margin:10px 0 6px}
+.mock.sms .bub{background:#262628;border-radius:18px 18px 18px 6px;padding:10px 12px;max-width:88%;font-size:14px;line-height:1.35}
+.mock.sms .bub u{color:#3d9bff}
+.mock.sms .sin{margin-top:12px;border:1px solid #3a3a3c;border-radius:18px;padding:5px 12px;color:#636366;font-size:13px}
+.mock.qr{background:linear-gradient(180deg,#d9d2c6,#cbc3b5);border-radius:12px;padding:16px;border:0}
+.mock.qr .poster{background:#fff;border-radius:6px;padding:18px 16px;box-shadow:0 8px 20px #0003;text-align:center;color:#1b2a4a;position:relative}
+.mock.qr .pt{font-size:20px;font-weight:800;color:#e05a2a}
+.mock.qr .ps{font-size:13px;margin:4px 0 14px}
+.mock.qr .sticker{display:inline-grid;justify-items:center;gap:6px;background:#fff;padding:10px;border-radius:4px;transform:rotate(-4deg);box-shadow:0 4px 10px #0004,0 0 0 1px #ddd;font-size:11px;font-weight:700}
+.mock.qr .pf{font-size:11px;color:#777;margin-top:12px}
+.mock.qr .cap{font-size:12px;color:#3b3226;margin:10px 0 0}
+.mock.mfa{background:#fff;border-radius:22px;padding:18px;border:0;text-align:center;font-family:-apple-system,"Segoe UI",Arial,sans-serif;box-shadow:0 10px 30px #0004}
+.mock.mfa .mapp{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#616161}
+.mock.mfa .mlk{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#0f6cbd,#2FA8E1)}
+.mock.mfa .mt{font-size:20px;font-weight:700;margin:10px 0}
+.mock.mfa .minfo{font-size:13px;background:#f3f3f3;border-radius:10px;padding:10px}
+.mock.mfa .msub{font-size:12px;color:#c42b1c;font-weight:600}
+.mock.mfa .mbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mock.mfa .mbtn span{border-radius:10px;padding:10px 6px;font-size:13px;font-weight:600;background:#eee}
+.mock.mfa .mbtn span:last-child{background:#0f6cbd;color:#fff}
+
+/* rançongiciel réaliste */
+.ransom2{background:radial-gradient(circle at 50% 0,#3a0010,#120006 70%);color:#f3d7de;border-radius:16px;padding:clamp(18px,3vw,30px);font-family:"Courier New",monospace;border:1px solid #ff2d6f55;box-shadow:0 0 60px -20px #ff2d6f}
+.ransom2 .rh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:#ff8fb1;border-bottom:1px dashed #ff2d6f55;padding-bottom:10px}
+.ransom2 .rlogo{font-weight:700;letter-spacing:.3em;color:#ff2d6f}
+.ransom2 h3{font-size:clamp(22px,3vw,32px);color:#fff;margin:14px 0 8px}
+.ransom2 p{font-size:14px;line-height:1.5}
+.ransom2 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.ransom2 .rgrid div{background:#00000055;border:1px solid #ff2d6f44;border-radius:10px;padding:10px 14px}
+.ransom2 .rgrid small{display:block;font-size:11px;color:#ff8fb1}
+.ransom2 .rgrid b{font-size:clamp(26px,4vw,38px);color:#fff;letter-spacing:.05em}
+.ransom2 .rfiles{display:grid;gap:3px;font-size:13px;background:#00000066;border-radius:8px;padding:10px 12px}
+.ransom2 .rfiles div{opacity:0;animation:ln .2s forwards}
+.ransom2 .rfiles span{color:#ff2d6f}
+.ransom2 .rc{font-size:12px;color:#ff8fb1}
+
+/* débrief et modales sur fond sombre */
+.deb section{background:#ffffff08;border-color:#ffffff17}
+.contact{border:1px solid #2FA8E155;background:linear-gradient(135deg,#14244a,#101b33)}
+.modal .box{background:linear-gradient(180deg,#15223f,#0f1a30);color:var(--ink);border:1px solid #ffffff1f;border-top:6px solid var(--alert)}
+.modal .box.ok{border-top-color:var(--blue)}
+.scene3d{box-shadow:0 0 0 8px #05080f,0 0 0 9px #ffffff1f,0 30px 70px -30px #000}
+.scene{background:#fff}
+@media(max-width:760px){.mission{top:52px}.mthreat{width:120px}}
+.mock.mfa .minfo b{display:inline;font-size:14px;margin:0}
+.reveal + .atk, .reveal ~ .row{grid-column:1/-1}

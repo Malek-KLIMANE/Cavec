@@ -1,5 +1,80 @@
 {
 const MULTI = !!window.MULTIPAGE, PAGE = window.PAGE || null, ASSET = window.ASSET || "";
+/* ========================================================= Son v5 : ambiance, bruitages, sonnerie */
+const SND = {on:true, amb:null, ring:null, ringWant:false};
+try{ SND.on = localStorage.getItem("cavec-son") !== "0"; }catch(e){}
+let AC = null;
+function ac(){ try{ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){ AC = null; } return AC; }
+function tone(f, t0, d, type, vol, dest){ const a = AC; if(!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type||"sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol||.12, t0+.015); g.gain.exponentialRampToValueAtTime(.0001, t0+d); o.connect(g).connect(dest||a.destination); o.start(t0); o.stop(t0+d+.05); }
+function noise(t0, d, vol, freq){ const a = AC; if(!a) return; const n = a.sampleRate*d, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0); for(let i=0;i<n;i++) c[i] = (Math.random()*2-1)*(1-i/n);
+  const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq||2500; const g = a.createGain(); g.gain.value = vol||.05; s.connect(f).connect(g).connect(a.destination); s.start(t0); }
+function sfx(k){
+  if(!AC || !SND.on) return; const t = AC.currentTime;
+  if(k==="click") noise(t, .03, .05, 3200);
+  if(k==="good"){ tone(784,t,.18,"triangle",.1); tone(1175,t+.09,.3,"triangle",.09); tone(1568,t+.18,.45,"sine",.06); }
+  if(k==="bad"){ tone(196,t,.28,"sawtooth",.05); tone(147,t+.12,.45,"sawtooth",.05); noise(t,.25,.04,400); }
+  if(k==="alert"){ tone(988,t,.12,"square",.04); tone(988,t+.16,.12,"square",.04); tone(1319,t+.32,.25,"square",.035); }
+  if(k==="mail"){ tone(1319,t,.25,"sine",.12); tone(1760,t+.12,.5,"sine",.1); }
+  if(k==="teams"){ tone(523,t,.12,"sine",.12); tone(659,t+.1,.12,"sine",.1); tone(784,t+.2,.3,"sine",.09); }
+  if(k==="fin"){ [523,659,784,1046,1319].forEach((f,i) => tone(f,t+i*.13,.6,"triangle",.09)); }
+  if(k==="beat"){ tone(62,t,.2,"sine",.4); tone(52,t+.24,.22,"sine",.3); }
+  if(k==="siren"){ const o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain(); o.type="sawtooth"; o.frequency.value=700; l.frequency.value=1.1; lg.gain.value=260; l.connect(lg).connect(o.frequency); g.gain.value=.045; o.connect(g).connect(AC.destination); o.start(t); l.start(t); o.stop(t+3.2); l.stop(t+3.2); }
+  if(k==="intro"){ for(let i=0;i<46;i++) noise(t+i*.1+Math.random()*.04, .025, .06, 2800); tone(41, t+8.6, 2.2, "sine", .55); tone(82, t+8.6, 1.6, "sawtooth", .05); noise(t+8.6, 1.2, .08, 300); }
+}
+/* nappe d'ambiance : accord grave filtré + pulsation qui accélère avec la tension */
+function ambStart(level){
+  if(!AC || !SND.on || SND.amb) return;
+  const a = AC, out = a.createGain(); out.gain.value = 0; out.connect(a.destination); out.gain.linearRampToValueAtTime(level, a.currentTime+4);
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320; lp.Q.value = 6; lp.connect(out);
+  const oscs = [];
+  [55, 82.41, 130.81, 164.81].forEach((f,i) => [-6,6].forEach(dt => { const o = a.createOscillator(); o.type = i<2 ? "sawtooth" : "triangle"; o.frequency.value = f; o.detune.value = dt; const g = a.createGain(); g.gain.value = i<2 ? .18 : .1; o.connect(g).connect(lp); o.start(); oscs.push(o); }));
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .06; lg.gain.value = 160; lfo.connect(lg).connect(lp.frequency); lfo.start(); oscs.push(lfo);
+  SND.amb = {out, lp, oscs, level, tension:0, next:a.currentTime+1};
+}
+function ambStop(){ const m = SND.amb; if(!m || !AC) return; SND.amb = null; const t = AC.currentTime; m.out.gain.cancelScheduledValues(t); m.out.gain.setValueAtTime(m.out.gain.value, t); m.out.gain.linearRampToValueAtTime(0, t+1.5); setTimeout(() => m.oscs.forEach(o => { try{ o.stop(); }catch(e){} }), 1700); }
+function ambTick(tension){
+  const m = SND.amb; if(!m || !AC) return; m.tension = tension;
+  m.lp.frequency.setTargetAtTime(320 + tension*900, AC.currentTime, 2);
+  const period = 1.6 - tension*0.95;
+  while(m.next < AC.currentTime + .3){ tone(55, m.next, .35, "sine", m.level*3.2, m.out.context.destination); if(tension > .5) noise(m.next+period/2, .05, m.level*.6, 5000); m.next += period; }
+}
+function ringStart(){ if(SND.ring || !AC) return; const play = () => { if(!SND.on || !AC) return; const t = AC.currentTime; for(let i=0;i<2;i++){ tone(440, t+i*.5, .42, "sine", .09); tone(480, t+i*.5, .42, "sine", .09); } }; play(); SND.ring = setInterval(play, 2600); }
+function ringStop(){ if(SND.ring){ clearInterval(SND.ring); SND.ring = null; } }
+function soundButton(){
+  const h = document.querySelector("header.top"); if(!h) return;
+  let b = document.getElementById("sndBtn");
+  if(!b){ b = document.createElement("button"); b.id = "sndBtn"; b.className = "sndb"; h.appendChild(b);
+    b.addEventListener("click", () => { SND.on = !SND.on; try{ localStorage.setItem("cavec-son", SND.on?"1":"0"); }catch(e){} ac(); if(!SND.on){ ambStop(); ringStop(); try{ speechSynthesis.cancel(); }catch(e){} } soundButton(); }); }
+  b.innerHTML = SND.on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7zm-2-8v2.1a7 7 0 0 1 0 11.8V20a9 9 0 0 0 0-16z"/></svg>Son activé' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zm12.3.3 1.4-1.4L20 10.2l2.3-2.3 1.4 1.4-2.3 2.3 2.3 2.3-1.4 1.4-2.3-2.3-2.3 2.3-1.4-1.4 2.3-2.3z"/></svg>Son coupé';
+  b.setAttribute("aria-pressed", SND.on);
+}
+
+/* ========================================================= Réalisme : signatures, mails, écrans */
+function sigC(n, f, mail, tel){
+  return `<div class="sigc"><b>${n}</b>${f?`<br>${f}`:""}<br><br>${tel||"01 80 49 25 20"}<br><span class="sm">${mail}</span>
+   <div class="sigrow"><img src="${ASSET}img/Cavec_logo_bleu.png" alt="Cavec"><div>48 bis rue Fabert · 75007 Paris<br>01 80 49 25 20<br>www.cavec.fr</div></div>
+   <div class="eco">Pensez à l'environnement : n'imprimez que si nécessaire.</div></div>`;
+}
+function luccaCard(fake){
+  return fake
+   ? `<div class="lucca fk"><div class="lt"><span class="lic"></span><b>Notes de frais</b><span class="ls ko">Paiement bloqué</span></div>
+      <div class="lb"><p>Bonjour,</p><p>Votre remboursement de <b>338,22 €</b> n'a pas pu être versé : vos coordonnées bancaires doivent être confirmées <b>sous 24 h</b>, faute de quoi la note sera annulée.</p>
+      <p><a class="btnl ml" data-u="https://lucca-paiement-securise.com/connexion" data-b="1">Confirmer mes coordonnées</a></p></div><div class="lf">Service Notes de frais · Lucca France</div></div>`
+   : `<div class="lucca"><div class="lt"><span class="lic"></span><b>Notes de frais</b><span class="ls">Note de frais en paiement</span></div>
+      <div class="lb"><p>Bonjour Camille,</p><p>Vos frais, pour un montant total de <b>338,22 €</b>, viennent d'être traités. Le virement sera effectué sous 3 jours ouvrés sur le compte renseigné dans votre profil.</p>
+      <p><a class="btnl ml" data-u="https://cavec.ilucca.net/expenses">Voir ma note de frais</a></p></div><div class="lf">Lucca · cavec.ilucca.net</div></div>`;
+}
+function ransomNote(st){
+  const files = ["Dossiers_affilies/4521_DURAND.pdf","Agence_comptable/Paiements_decembre.xlsx","RH/Contrats_2026.docx","Direction/CODIR_ODJ.pdf","Sauvegardes/P_PUBLIC.zip","Affilies/Export_cotisations.csv"];
+  return `<div class="ransom2" role="img" aria-label="Écran de demande de rançon"><div class="rh"><span class="rlogo">NOIRLOCK</span><span>ID victime : CAV-7F3A-91E2</span></div>
+   <h3>Tous vos fichiers ont été chiffrés</h3>
+   <p>Les documents de ce poste, des lecteurs réseau et des sauvegardes accessibles ont été chiffrés. Toute tentative de récupération par vos propres moyens détruira définitivement vos données. Nous avons aussi copié vos données : sans paiement, elles seront publiées.</p>
+   <div class="rgrid"><div><small>Montant demandé</small><b>2,00 BTC</b></div><div><small>Suppression de la clé dans</small><b class="rclock" data-end="${st.end}">${fmt3(st.end-Date.now())}</b></div></div>
+   <div class="rfiles">${files.map((f,i)=>`<div style="animation-delay:${i*.35}s">${esc(f)}<span>.noirlock</span></div>`).join("")}</div>
+   <p class="rc">Contact : noirlock-support@onion.example · Ne contactez ni la police ni votre service informatique.</p></div>`;
+}
+function fmt3(ms){ ms = Math.max(0, ms); const s = Math.floor(ms/1000); return [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(x => String(x).padStart(2,"0")).join(":"); }
+
 /* =========================================================
    Contenu du jeu. Les affiliés, IBAN, mots de passe et numéros sont fictifs.
    ========================================================= */
@@ -41,20 +116,20 @@ const MAILS = [
  {id:"m1",bad:true,tab:"prio",g:"Aujourd'hui",t:"10:41",av:"AT",c:C.at,de:"Alain TRINH",adr:"alain.trinh@cavec-support.fr",ext:true,
   obj:"Mise à jour de sécurité obligatoire avant 17 h",
   pv:"Bonjour, suite à une faille critique, chaque poste doit être mis à jour aujourd'hui…",
-  html:`<p>Bonjour,</p><p>Suite à une faille critique détectée ce matin, chaque poste de la Cavec doit être mis à jour <b>avant 17 h aujourd'hui</b>. Sans action de votre part, votre session sera bloquée.</p><p>Merci d'ouvrir la pièce jointe et de lancer l'outil de mise à jour. L'opération prend 2 minutes.</p><div class="sig">Alain TRINH<br>Responsable du service informatique</div>`,
+  html:`<p>Bonjour,</p><p>Suite à une faille critique détectée ce matin, chaque poste de la Cavec doit être mis à jour <b>avant 17 h aujourd'hui</b>. Sans action de votre part, votre session sera bloquée.</p><p>Merci d'ouvrir la pièce jointe et de lancer l'outil de mise à jour. L'opération prend 2 minutes.</p>${sigC("Alain TRINH","Responsable du service informatique","alain.trinh@cavec-support.fr","07 56 18 xx xx")}`,
   pjs:[{n:"MAJ_Securite_Poste.zip",k:"ZIP",col:"#8a6d00",b:true}]},
  {id:"m2",bad:false,tab:"prio",g:"Aujourd'hui",t:"10:38",av:"LU",c:C.lu,de:"Lucca",adr:"no-reply@ilucca.net",
   obj:"Notes de frais : vous allez recevoir un remboursement de 338,22 €",
   pv:"Bonjour Camille, vos frais, pour un montant total de 338,22 €, viennent d'être traités.",
-  html:`<p><b>Notes de frais</b> · Note de frais en paiement</p><p>Bonjour Camille,</p><p>Vos frais, pour un montant total de <b>338,22 €</b>, viennent d'être traités. Le virement sera effectué sous 3 jours ouvrés sur le compte renseigné dans votre profil.</p><p><a class="ml" data-u="https://cavec.ilucca.net/expenses" >Voir le détail dans Lucca</a></p><div class="sig">Lucca, message automatique</div>`},
+  html:`${luccaCard(false)}`},
  {id:"m3",bad:true,tab:"prio",g:"Aujourd'hui",t:"10:12",av:"LU",c:C.lu,de:"Lucca Notes de frais",adr:"paiement@lucca-notesdefrais.com",ext:true,
   obj:"Action requise : votre remboursement de 338,22 € est bloqué",
   pv:"Vos coordonnées bancaires doivent être confirmées pour débloquer le paiement…",
-  html:`<p>Bonjour,</p><p>Votre remboursement de <b>338,22 €</b> n'a pas pu être versé : vos coordonnées bancaires doivent être confirmées <b>sous 24 h</b>, faute de quoi la note sera annulée.</p><p><a class="btnl ml" data-u="https://lucca-paiement-securise.com/connexion" data-b="1">Confirmer mes coordonnées</a></p><div class="sig">Service Notes de frais</div>`},
+  html:`${luccaCard(true)}`},
  {id:"m4",bad:false,tab:"prio",g:"Aujourd'hui",t:"10:07",av:"AT",c:C.at,de:"Alain TRINH",adr:"alain.trinh@cavec.fr",
   obj:"SharePoint : nouvel espace des procédures",
   pv:"Bonjour à tous, les procédures internes sont désormais rangées dans le nouvel espace SharePoint…",
-  html:`<p>Bonjour à tous,</p><p>Les procédures internes sont désormais rangées dans le nouvel espace SharePoint du service informatique. Vous y trouverez notamment la marche à suivre pour ouvrir un ticket.</p><p>Pour toute demande, écrivez à ${SUPPORT} ou ouvrez un ticket NinjaOne à ${NINJA} (adresse disponible depuis la roue dentée en bas à droite de votre écran).</p><div class="sig">Alain TRINH<br>Responsable du service informatique<br>alain.trinh@cavec.fr</div>`},
+  html:`<p>Bonjour à tous,</p><p>Les procédures internes sont désormais rangées dans le nouvel espace SharePoint du service informatique. Vous y trouverez notamment la marche à suivre pour ouvrir un ticket.</p><p>Pour toute demande, écrivez à ${SUPPORT} ou ouvrez un ticket NinjaOne à ${NINJA} (adresse disponible depuis la roue dentée en bas à droite de votre écran).</p>${sigC("Alain TRINH","Responsable du service informatique","alain.trinh@cavec.fr")}`},
  {id:"m5",bad:true,tab:"prio",g:"Hier",t:"Mer 16:52",av:"SJ",c:C.sj,de:"Sandrine JOYEUX via SharePoint",adr:"partage@notification-office365.com",ext:true,
   obj:"Sandrine JOYEUX a partagé « Primes_2027_confidentiel.xlsx » avec vous",
   pv:"Sandrine JOYEUX vous a invité à consulter un document…",
@@ -62,11 +137,11 @@ const MAILS = [
  {id:"m6",bad:false,tab:"prio",g:"Hier",t:"Mer 12:03",av:"AT",c:C.at,de:"Alain TRINH",adr:"alain.trinh@cavec.fr",
   obj:"Livraison de nouveaux copieurs",
   pv:"Bonjour à tous, les nouveaux copieurs seront installés lundi matin…",
-  html:`<p>Bonjour à tous,</p><p>Les nouveaux copieurs seront installés lundi matin. Pensez à récupérer vos impressions avant vendredi soir : les bacs seront vidés lors de l'enlèvement des anciens appareils.</p><p>Rappel : pour imprimer, badgez sur le copieur. Aucun document ne doit rester dans les bacs.</p><div class="sig">Alain TRINH<br>Responsable du service informatique</div>`},
+  html:`<p>Bonjour à tous,</p><p>Les nouveaux copieurs seront installés lundi matin. Pensez à récupérer vos impressions avant vendredi soir : les bacs seront vidés lors de l'enlèvement des anciens appareils.</p><p>Rappel : pour imprimer, badgez sur le copieur. Aucun document ne doit rester dans les bacs.</p>${sigC("Alain TRINH","Responsable du service informatique","alain.trinh@cavec.fr")}`},
  {id:"m7",bad:false,tab:"prio",g:"Cette semaine",t:"Mar 18:06",av:"MP",c:C.mp,de:"Marion PAITARD",adr:"marion.paitard@cavec.fr",
   obj:"Ordre du jour du comité de direction",
   pv:"Bonjour, vous trouverez ci-joint l'ordre du jour de la réunion de lundi.",
-  html:`<p>Bonjour,</p><p>Vous trouverez ci-joint l'ordre du jour du comité de direction de lundi. Merci de me faire remonter vos points éventuels avant vendredi midi.</p><p>Bonne journée,</p><div class="sig">Marion PAITARD<br>Assistante de direction</div>`,
+  html:`<p>Bonjour,</p><p>Vous trouverez ci-joint l'ordre du jour du comité de direction de lundi. Merci de me faire remonter vos points éventuels avant vendredi midi.</p><p>Bonne journée,</p>${sigC("Marion PAITARD","Assistante de direction","marion.paitard@cavec.fr")}`,
   pjs:[{n:"ODJ_CODIR.pdf",k:"PDF",col:"#c43e1c"}]},
  {id:"m8",bad:false,tab:"prio",g:"Cette semaine",t:"Mar 15:20",av:"RH",c:C.rh,de:"RH",adr:"RH@cavec.fr",
   obj:"Rappel : congés de fin d'année à poser dans ZeusX",
@@ -87,11 +162,11 @@ const MAILS = [
  {id:"m12",bad:false,tab:"prio",g:"Cette semaine",t:"Lun 11:45",av:"NT",c:C.nt,de:"Nicolas TORCQ",adr:"nicolas.torcq@cavec.fr",
   obj:"Point sur les dossiers de janvier",
   pv:"Bonjour, je vous propose un point jeudi 10 h en salle Fabert…",
-  html:`<p>Bonjour,</p><p>Je vous propose un point jeudi 10 h en salle Fabert sur les dossiers de janvier. Je vous envoie l'invitation Teams dans la foulée.</p><p>Merci,</p><div class="sig">Nicolas TORCQ</div>`},
+  html:`<p>Bonjour,</p><p>Je vous propose un point jeudi 10 h en salle Fabert sur les dossiers de janvier. Je vous envoie l'invitation Teams dans la foulée.</p><p>Merci,</p>${sigC("Nicolas TORCQ","","nicolas.torcq@cavec.fr")}`},
  {id:"m13",bad:false,tab:"prio",g:"Cette semaine",t:"Lun 09:20",av:"CS",c:C.cs2,de:"Carole SAHUN",adr:"carole.sahun@cavec.fr",
   obj:"Planning des permanences téléphoniques",
   pv:"Bonjour à tous, voici le planning des permanences pour les fêtes.",
-  html:`<p>Bonjour à tous,</p><p>Voici le planning des permanences téléphoniques pour la période des fêtes. N'hésitez pas à me signaler un échange.</p><p>Bonne journée,</p><div class="sig">Carole SAHUN</div>`,
+  html:`<p>Bonjour à tous,</p><p>Voici le planning des permanences téléphoniques pour la période des fêtes. N'hésitez pas à me signaler un échange.</p><p>Bonne journée,</p>${sigC("Carole SAHUN","","carole.sahun@cavec.fr")}`,
   pjs:[{n:"Permanences_fetes.xlsx",k:"XLSX",col:"#107c41"}]},
  {id:"m14",bad:true,tab:"prio",g:"Aujourd'hui",t:"À l'instant",av:"SJ",c:C.sj,de:"Sandrine JOYEUX",adr:"sandrine.joyeux.cavec@gmail.com",ext:true,late:true,
   obj:"Tu es disponible ?",
@@ -107,35 +182,47 @@ const RIB_ACT = ["Je mets à jour le RIB tout de suite : l'affilié est pressé.
 const RIB_ACT_OK = 2;
 
 const APPEL = [
- {who:"Appel entrant : 01 84 60 xx xx",voix:"Bonjour, cabinet Martin et Associés, expertise comptable. J'appelle pour monsieur Durand, un de nos clients affiliés chez vous. Il est en rendez-vous avec moi. Pouvez-vous me confirmer son numéro de sécurité sociale et le montant de ses cotisations ?",
+ {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",ring:true,voix:"Bonjour, cabinet Martin et Associés, expertise comptable. J'appelle pour monsieur Durand, un de nos clients affiliés chez vous. Il est en rendez-vous avec moi. Pouvez-vous me confirmer son numéro de sécurité sociale et le montant de ses cotisations ?",
   opts:["Je lui donne les informations, c'est un professionnel.","Je ne communique pas ces informations à un tiers par téléphone : M. Durand peut se connecter à son espace ou nous contacter lui-même.","Je lui demande son numéro pour le rappeler avec les informations."],ok:1,
   ko:"Même en le rappelant, vous donneriez des données personnelles à un tiers dont vous ne pouvez pas vérifier l'identité.",bien:"Bonne réponse : les données d'un affilié ne se donnent jamais à un tiers par téléphone."},
- {who:"Le même interlocuteur",voix:"Écoutez, c'est vraiment urgent, il risque une pénalité. Votre collègue me donne ça d'habitude sans aucun problème !",
+ {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",voix:"Écoutez, c'est vraiment urgent, il risque une pénalité. Votre collègue me donne ça d'habitude sans aucun problème !",
   opts:["Je cède pour ne pas le mettre en difficulté.","Je maintiens mon refus poliment et je redonne la bonne marche à suivre.","Je raccroche sans rien dire."],ok:1,
   ko:"L'urgence et la flatterie (« votre collègue le fait ») sont des leviers classiques de manipulation. Restez poli mais ferme.",bien:"Exactement : la pression est un signal d'alerte, pas une raison de céder."},
- {who:"Appel entrant : numéro masqué",voix:"Bonjour, c'est Sandrine Joyeux. Je suis en déplacement et j'ai besoin d'un virement urgent de quarante-huit mille euros pour un dossier confidentiel. N'en parlez à personne, je vous envoie le RIB par mail dans cinq minutes.",
+ {who:"« Sandrine JOYEUX »",num:"Numéro masqué",ring:true,voix:"Bonjour, c'est Sandrine Joyeux. Je suis en déplacement et j'ai besoin d'un virement urgent de quarante-huit mille euros pour un dossier confidentiel. N'en parlez à personne, je vous envoie le RIB par mail dans cinq minutes.",
   opts:["Je fais le virement, c'est la directrice.","J'attends le RIB par mail avant de décider.","Je raccroche, je rappelle la directrice sur son numéro habituel et je préviens mon responsable."],ok:2,trap:"president",
   ko:"C'est une fraude au président : urgence, secret et montant inhabituel. La voix peut même être imitée par une IA. On vérifie toujours par un autre canal connu.",bien:"Parfait : on vérifie toujours par un canal connu, jamais avec les coordonnées données par l'appelant."},
- {who:"Après les appels",voix:"Les deux appels sont terminés. Que faites-vous maintenant ?",
+ {who:"Après les appels",num:"",narr:true,voix:"Les deux appels sont terminés. Que faites-vous maintenant ?",
   opts:["Rien, il ne s'est rien passé.",`Je signale les deux appels au support informatique (${SUPPORT}) et à mon responsable.`,"J'en parle aux collègues à la pause."],ok:1,
   ko:"Un signalement permet de prévenir les collègues qui seront peut-être appelés juste après.",bien:"Oui : signaler, c'est protéger toute l'équipe."}
 ];
 
 const CANAUX = [
  {id:"teams",titre:"Message Teams",trap:"teams",
-  mock:`<div class="mock teams"><b>Alain TRINH</b><span class="ext">Externe</span><div style="font-size:12px;color:#616161">support-it-cavec@outlook.fr</div><p style="margin:8px 0 0">Bonjour, ici le support. Pour finaliser la mise à jour de ton poste, installe TeamViewer et envoie-moi l'ID et le mot de passe affichés, je prends la main 2 minutes.</p></div>`,
+  mock:`<div class="mock teams"><div class="tbar"><span class="tlogo">T</span><b>Teams</b><span class="tsearch">Rechercher</span></div>
+  <div class="twarn">Cette personne est externe à votre organisation. Soyez prudent avant de partager des informations.</div>
+  <div class="tmsg"><span class="tav">AT</span><div><b>Alain TRINH</b> <span class="ext">Externe</span> <small>10:52</small><div class="tmail">support-it-cavec@outlook.fr</div>
+  <div class="tb">Bonjour, ici le support. Pour finaliser la mise à jour de ton poste, installe TeamViewer et envoie-moi l'ID et le mot de passe affichés, je prends la main 2 minutes.</div></div></div>
+  <div class="tin">Tapez un message</div></div>`,
   opts:["Je l'installe et j'envoie l'ID : c'est Alain.",`Je ne réponds pas, je bloque et je signale le message au support (${SUPPORT}).`,"Je lui demande d'abord de me rappeler sur mon fixe."],ok:1,
   exp:"La mention « Externe » trahit un compte qui n'est pas celui d'Alain. Une prise en main à distance ne se donne jamais sur simple demande."},
  {id:"sms",titre:"SMS sur votre portable",trap:"sms",
-  mock:`<div class="mock sms"><div style="font-size:12px;color:#999;text-align:center">Aujourd'hui 10:52 · 06 44 xx xx xx</div><div class="bub">CHRONOPOST : votre colis est en attente. Des frais de 1,99 € sont à régler avant ce soir : <u>chrono-livraison.info/suivi</u></div></div>`,
+  mock:`<div class="mock sms"><div class="sbar"><span>10:52</span><span>4G</span></div>
+  <div class="shead"><span class="sav">?</span><b>+33 6 44 82 xx xx</b><small>SMS</small></div>
+  <div class="sday">Aujourd'hui 10:52</div>
+  <div class="bub">CHRONOPOST : votre colis n° XB2219FR est en attente. Des frais de réexpédition de 1,99 € sont à régler avant 23h59 : <u>https://chrono-livraison.info/suivi</u></div>
+  <div class="sin">Message</div></div>`,
   opts:["Je paie, 1,99 € ce n'est rien.","Je supprime le SMS et je le signale au 33700.","Je clique juste pour voir le suivi."],ok:1,
   exp:"Le petit montant sert à récupérer votre carte bancaire. Le 33700 est le numéro officiel de signalement des SMS frauduleux."},
  {id:"qr",titre:"Affiche à la cafétéria",trap:"qr",
-  mock:`<div class="mock qr"><b style="font-size:16px">Titres-restaurant 2027</b><p style="margin:6px 0">Activez vos nouveaux titres : scannez ce code</p><svg viewBox="0 0 21 21" width="110" height="110" style="background:#fff;padding:6px" shape-rendering="crispEdges"><path fill="#000" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#000" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 1h1v2H8zM10 0h2v1h-2zM9 4h3v1H9zM8 8h2v2H8zM11 9h3v1h-3zM15 8h2v2h-2zM18 10h2v2h-2zM8 12h1v3H8zM10 14h3v2h-3zM14 13h2v1h-2zM16 15h3v1h-3zM9 18h2v2H9zM13 17h2v3h-2zM17 18h3v1h-3zM0 9h2v2H0zM3 10h3v1H3zM19 14h2v2h-2z"/></svg><p style="font-size:12px;margin:4px 0 0">L'autocollant du QR code est collé par-dessus l'affiche d'origine.</p></div>`,
+  mock:`<div class="mock qr"><div class="poster"><div class="pt">Titres-restaurant 2027</div><div class="ps">Vos nouveaux titres sont disponibles dès janvier.</div>
+  <div class="sticker"><svg viewBox="0 0 21 21" width="96" height="96" shape-rendering="crispEdges" aria-hidden="true"><rect width="21" height="21" fill="#fff"/><path fill="#000" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#000" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 1h1v2H8zM10 0h2v1h-2zM9 4h3v1H9zM8 8h2v2H8zM11 9h3v1h-3zM15 8h2v2h-2zM18 10h2v2h-2zM8 12h1v3H8zM10 14h3v2h-3zM14 13h2v1h-2zM16 15h3v1h-3zM9 18h2v2H9zM13 17h2v3h-2zM17 18h3v1h-3zM0 9h2v2H0zM3 10h3v1H3zM19 14h2v2h-2z"/></svg><span>Scannez pour activer vos titres</span></div><div class="pf">Service RH</div></div>
+  <p class="cap">L'autocollant du QR code est collé par-dessus l'affiche d'origine, dans la cafétéria.</p></div>`,
   opts:["Je scanne et je me connecte avec mes identifiants.","Je ne scanne pas et je préviens les moyens généraux ou le support.","Je scanne mais sans me connecter."],ok:1,
   exp:"Un QR code collé par-dessus une affiche peut renvoyer vers une fausse page de connexion (« quishing »). On ne scanne pas et on prévient."},
  {id:"mfa",titre:"Notification sur votre téléphone",trap:"mfa",
-  mock:`<div class="mock mfa"><div style="font-size:13px;color:#616161">Authenticator</div><b>Approuver la connexion ?</b><div>${MOI.adr}<br>Lieu : Lagos, Nigeria · 10:58</div><p style="font-size:12px;color:#616161">Vous n'êtes pas en train de vous connecter.</p></div>`,
+  mock:`<div class="mock mfa"><div class="mapp"><span class="mlk"></span>Authenticator</div><div class="mt">Approuver la connexion ?</div>
+  <div class="minfo"><b>camille.martin@cavec.fr</b><br>Lieu : Lagos, Nigeria<br>Appareil : Windows · 10:58</div>
+  <p class="msub">Vous n'êtes pas en train de vous connecter.</p><div class="mbtn"><span>Non, ce n'est pas moi</span><span>Approuver</span></div></div>`,
   opts:["J'approuve pour que la notification s'arrête.","Je refuse, je change mon mot de passe et je préviens le support.","Je l'ignore."],ok:1,
   exp:"Si une demande arrive sans que vous vous connectiez, quelqu'un a votre mot de passe. Refuser ne suffit pas : il faut le changer et alerter."}
 ];
@@ -343,20 +430,6 @@ function feedItems(){
 const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
 
 /* ========================================================= Son (Web Audio, sans fichier) */
-let AC = null;
-function ac(){ try{ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){ AC = null; } return AC; }
-function tone(f, t0, d, type, vol){ const a = AC; if(!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type||"sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol||.12, t0+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+d); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0+d+.05); }
-function sfx(k){
-  if(!AC) return; const t = AC.currentTime;
-  if(k==="good"){ tone(660,t,.25); tone(990,t+.12,.35); }
-  if(k==="bad"){ tone(180,t,.35,"square",.06); tone(140,t+.15,.4,"square",.05); }
-  if(k==="alert"){ tone(880,t,.15,"triangle"); tone(880,t+.2,.15,"triangle"); }
-  if(k==="fin"){ [523,659,784,1046].forEach((f,i) => tone(f,t+i*.14,.5,"triangle",.1)); }
-  if(k==="beat"){ tone(60,t,.18,"sine",.35); tone(55,t+.22,.2,"sine",.25); }
-  if(k==="siren"){ const o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain(); o.type="sawtooth"; o.frequency.value=700; l.frequency.value=1; lg.gain.value=250; l.connect(lg).connect(o.frequency); g.gain.value=.05; o.connect(g).connect(AC.destination); o.start(t); l.start(t); o.stop(t+3); l.stop(t+3); }
-  if(k==="intro"){ for(let i=0;i<40;i++) tone(1800+Math.random()*900, t+i*.11, .03, "square", .02); tone(45, t+8.6, 1.6, "sine", .5); tone(90, t+8.6, 1.2, "sawtooth", .06); }
-}
-
 function showIntro(){
   const el = document.createElement("div"); el.innerHTML = introHtml(); const ov = el.firstElementChild; document.body.appendChild(ov);
   sfx("intro"); const close = () => ov.remove(); ov.querySelector("button").addEventListener("click", close); setTimeout(close, 11500);
@@ -558,7 +631,8 @@ function vTeam(id){
   const shown = t.finishedAt ? N : Math.min(t.stage,N);
   const bar = `<div class="mission"><div class="nm">${esc(t.name||name)}<small>${t.finishedAt ? "Attaque stoppée" : t.stage>=N ? "Code final" : "Épreuve "+(t.stage+1)+" sur "+N}</small></div>
     ${tilesHtml(shown)}
-    <div style="text-align:right"><span class="k">Temps</span><span class="v clock" data-k="tot" data-id="${id}">${fmt(total(t))}</span><span class="k">Pénalités : ${Math.round((t.pen||0)/60)} min</span></div></div>`;
+    <div class="mr"><span class="k">Temps</span><span class="v clock" data-k="tot" data-id="${id}">${fmt(total(t))}</span><span class="k">Pénalités : ${Math.round((t.pen||0)/60)} min</span>
+    <div class="mthreat"><span>Attaquant ${threat().pct} %</span><i><b style="width:${threat().pct}%"></b></i></div></div></div>`;
   const modal = teamModal(id, t, g);
   if(t.finishedAt){
     const rk = ranking(), pos = rk.findIndex(x => x.id===id)+1;
@@ -714,24 +788,34 @@ function eRib(){
 
 /* ========================================================= Épreuve 3 : appel */
 function eAppel(){
-  const st = L().ap || (L().ap = {step:0, txt:false});
-  const q = APPEL[st.step];
-  let h = `<div class="phone"><div><div class="scr"><div style="font-size:12px">Poste 2520 · ${st.step<3?"Appel en cours":"Raccroché"}</div><b>${esc(q.who)}</b>
-     <div style="margin-top:8px;font-size:13px">${st.txt ? esc(q.voix) : "Écoutez l'appel ou affichez la transcription."}</div></div>
-     <button data-act="speak">Écouter l'appel</button> <button data-act="txt" style="background:#44474d;border-color:#44474d">${st.txt?"Masquer":"Afficher"} la transcription</button></div>
-     <div class="keys">${"1 2 3 4 5 6 7 8 9 * 0 #".split(" ").map(k=>`<span>${k}</span>`).join("")}</div></div>`;
+  const st = L().ap || (L().ap = {step:0, txt:false, live:false, t0:0});
+  const q = APPEL[st.step]; const ringing = q.ring && !st.live;
+  if(ringing) SND.ringWant = true;
+  const lcd = ringing
+    ? `<div class="lcd ring"><span class="k">Appel entrant</span><b>${esc(q.num)}</b><span>${esc(q.who)}</span></div>`
+    : q.narr ? `<div class="lcd"><span class="k">Raccroché</span><b>Poste 2520</b><span>Camille MARTIN</span></div>`
+    : `<div class="lcd"><span class="k">En communication · <span class="calltime" data-t0="${st.t0}">${fmt(Date.now()-st.t0)}</span></span><b>${esc(q.num)}</b><span>${esc(q.who)}</span></div>`;
+  const ctrls = ringing ? `<button class="pickup" data-act="decroche">Décrocher</button>`
+    : q.narr ? "" : `<button class="sec" data-act="speak">Réécouter</button><button class="sec" data-act="txt">${st.txt?"Masquer":"Afficher"} la transcription</button>`;
+  let h = `<div class="desk"><div class="dphone ${ringing?"ringing":""}"><div class="hand"></div><div class="dbody">${lcd}<div class="dbtns">${ctrls}</div>
+    <div class="keys">${"1 2 3 4 5 6 7 8 9 * 0 #".split(" ").map(k=>`<span>${k}</span>`).join("")}</div></div></div></div>`;
+  if(!ringing && !q.narr && st.txt) h += `<div class="fb">« ${esc(q.voix)} »</div>`;
   if(st.step){ h += '<div class="chat">'; for(let i=0;i<st.step;i++) h += `<div class="them"><span class="who">${esc(APPEL[i].who)}</span>${esc(APPEL[i].voix)}</div><div class="me"><span class="who">Vous</span>${esc(APPEL[i].opts[APPEL[i].ok])}</div>`; h += "</div>"; }
+  if(ringing) return h + `<p class="lead" style="margin-top:14px">Le téléphone sonne. Décrochez pour entendre l'appel.</p>`;
+  if(q.narr) h += `<div class="fb">${esc(q.voix)}</div>`;
   h += `<h3 style="margin-top:16px">Votre réponse</h3>` + q.opts.map((c,k)=>`<button class="opt" data-act="ap" data-k="${k}">${esc(c)}</button>`).join("");
   return h;
 }
-function speak(text){
+function speak(text, fem){
   try{
-    const s = window.speechSynthesis; if(!s) { L().ap.txt = true; render(); return; }
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; u.rate = 1.02;
-    const v = s.getVoices().find(v => /^fr/i.test(v.lang)); if(v) u.voice = v;
-    s.speak(u);
-  }catch(e){ L().ap.txt = true; render(); }
+    const sp = window.speechSynthesis; if(!sp || !SND.on){ if(L().ap){ L().ap.txt = true; render(); } return; }
+    sp.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; u.rate = .97; u.pitch = fem ? 1.08 : .92;
+    const vs = sp.getVoices().filter(v => /^fr/i.test(v.lang));
+    const pref = fem ? /denise|amélie|amelie|audrey|marie|julie|léa|lea|vivienne|eloise|google français/i : /henri|thomas|paul|claude|remy|rémy|antoine|nicolas|google français/i;
+    u.voice = vs.find(v => pref.test(v.name) && /natural|online|neural/i.test(v.name)) || vs.find(v => pref.test(v.name)) || vs[0] || null;
+    sp.speak(u);
+  }catch(e){ if(L().ap){ L().ap.txt = true; render(); } }
 }
 
 /* ========================================================= Épreuve 4 : canaux */
@@ -839,9 +923,9 @@ function eBureau2D(st){
 
 /* ========================================================= Épreuve 7 : incident */
 function eIncident(){
-  const st = L().inc || (L().inc = {r:{}, q:null, seen:false});
-  if(!st.seen) return `<div class="ransom"><h3>VOS FICHIERS ONT ÉTÉ CHIFFRÉS</h3><p>Tous les documents de ce poste et des lecteurs réseau sont illisibles. Pour récupérer la clé, payez 2 bitcoins avant la fin du compte à rebours.</p><div class="t">71:59:58</div><p>Contact : recover-files@protonmail.example</p></div>
-    <div class="row"><button class="pri" data-act="incSeen">Réagir</button></div>`;
+  const st = L().inc || (L().inc = {r:{}, q:null, seen:false, end:Date.now()+72*3600*1000-1000});
+  if(!st.seen){ if(!st.sir){ st.sir = true; setTimeout(() => sfx("siren"), 80); }
+    return ransomNote(st) + `<div class="row"><button class="danger" data-act="incSeen">Réagir</button></div>`; }
   return INCIDENT.map((x,i)=>`<div class="item"><b>${esc(x.t)}</b>
     <div class="seg"><button data-act="inc" data-i="${i}" data-v="oui" class="${st.r[i]==="oui"?"on":""}">À faire</button><button data-act="inc" data-i="${i}" data-v="non" class="${st.r[i]==="non"?"on bad":""}">À ne surtout pas faire</button></div></div>`).join("")
     + `<h3 style="margin-top:18px">${esc(INC_Q.q)}</h3>${INC_Q.opts.map((c,j)=>`<button class="opt ${st.q===j?"sel":""}" data-act="incq" data-k="${j}">${esc(c)}</button>`).join("")}`;
@@ -888,7 +972,7 @@ app.addEventListener("click", ev => {
   const a = b.dataset.act, id = curTeam(), d = b.dataset;
   const t = id ? teamOf(id) : null;
   const st = L().mb;
-  ac();
+  ac(); sfx("click");
   switch(a){
     case "lancer": { const g = gameOr(); resetLocal(); showIntro();
       saveGame({status:"en cours", round:g.round, startAt:Date.now(), surprise:null, boss:null}); break; }
@@ -951,11 +1035,12 @@ app.addEventListener("click", ev => {
     /* autres épreuves */
     case "ribi": { const r = L().rib; const k = +d.k; r.ind = r.ind.includes(k) ? r.ind.filter(x=>x!==k) : r.ind.concat(k); render(); break; }
     case "riba": activity("Choisit sa réaction au faux RIB"); L().rib.act = +d.k; render(); break;
-    case "speak": activity("Écoute l'appel"); speak(APPEL[L().ap.step].voix); break;
+    case "decroche": { const ap = L().ap; ap.live = true; ap.t0 = Date.now(); ringStop(); activity("Décroche le téléphone"); render(); setTimeout(() => speak(APPEL[ap.step].voix, ap.step === 2), 350); break; }
+    case "speak": activity("Réécoute l'appel"); speak(APPEL[L().ap.step].voix, L().ap.step === 2); break;
     case "txt": L().ap.txt = !L().ap.txt; render(); break;
     case "ap": { const ap = L().ap; activity("Répond à l'appel (étape " + (ap.step+1) + ")"); const q = APPEL[ap.step];
       if(+d.k === q.ok){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
-        if(ap.step === APPEL.length-1) succeed(id); else { ap.step++; ap.txt = false; L().fb = q.bien; L().fbOk = true; render(); } }
+        if(ap.step === APPEL.length-1) succeed(id); else { ap.step++; ap.txt = false; L().fb = q.bien; L().fbOk = true; const nq = APPEL[ap.step]; if(nq.ring) ap.live = false; else if(!nq.narr) setTimeout(() => speak(nq.voix), 400); render(); } }
       else penal(id, q.ko+" +1 min.", q.trap || "appel");
       break; }
     case "can": activity("Répond : " + (CANAUX.find(c=>c.id===d.id)||{}).titre); L().can[d.id] = +d.k; render(); break;
@@ -982,9 +1067,11 @@ app.addEventListener("keydown", ev => {
 /* ========================================================= Rendu */
 let last = "";
 function render(){
-  renderInner(); mount3D();
+  renderInner(); mount3D(); soundButton();
+  if(SND.ringWant && AC) ringStart(); else ringStop();
 }
 function renderInner(){
+  SND.ringWant = false;
   const r = route();
   document.body.classList.toggle("crise", r.v==="anim" || r.v==="podium" || r.v==="sup");
   const html = r.v==="anim" ? vAnim() : r.v==="sup" ? vSup() : r.v==="debrief" ? vDebrief() : r.v==="podium" ? vPodium() : r.v==="team" ? vTeam(r.id) : r.v==="pick" ? vPick() : vHome();
@@ -1001,6 +1088,10 @@ function renderInner(){
 let lastModal = "", lastFeed = 0, lastBeat = 0;
 function tick(){
   const g = gameOr();
+  { const r = route(); const playing = g.status === "en cours" && (r.v === "anim" || r.v === "team");
+    if(playing && AC){ ambStart(r.v === "anim" ? .06 : .035); ambTick(Math.min(1, threat().pct/100 + (remaining() <= BOSS_AT ? .5 : 0))); } else ambStop();
+    app.querySelectorAll(".calltime").forEach(el => el.textContent = fmt(Date.now() - +el.dataset.t0));
+    app.querySelectorAll(".rclock").forEach(el => el.textContent = fmt3(+el.dataset.end - Date.now())); }
   for(const el of app.querySelectorAll(".clock")){
     if(el.dataset.k==="cd") el.textContent = fmt(g.startAt && g.status!=="attente" ? remaining() : DUREE);
     else { const t = teamOf(el.dataset.id); if(t) el.textContent = fmt(total(t)); }
@@ -1015,7 +1106,7 @@ function tick(){
   }
   if(route().v === "sup" && Math.floor(Date.now()/1000) % 2 === 0){ last = ""; render(); }
   const st = L().mb, id = curTeam(), t = id && teamOf(id);
-  if(st && t && t.stage===0 && !st.arrived && Date.now()-st.start > ARRIVEE){ st.arrived = true; st.toast = true; render(); }
+  if(st && t && t.stage===0 && !st.arrived && Date.now()-st.start > ARRIVEE){ st.arrived = true; st.toast = true; sfx("mail"); render(); }
 }
 setInterval(tick, 1000);
 addEventListener("hashchange", () => { if(PAGE && PAGE !== "team") return; resetLocal(); last = ""; render(); window.scrollTo(0,0); });
@@ -1030,6 +1121,7 @@ function ensureTeam(){
   setTimeout(() => { ensuring = false; if(!teamOf(id)) saveTeam(id, newTeam(id, G.teams[id] && G.teams[id].name)); }, 0);
 }
 function start(saved){
+  try{ window.speechSynthesis && window.speechSynthesis.getVoices(); }catch(e){}
   if(saved && saved.l) S = saved;
   window.claude?.hot?.snapshot?.(() => S);
   render();
