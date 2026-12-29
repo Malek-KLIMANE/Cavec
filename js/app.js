@@ -182,13 +182,13 @@ const RIB_ACT = ["Je mets à jour le RIB tout de suite : l'affilié est pressé.
 const RIB_ACT_OK = 2;
 
 const APPEL = [
- {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",ring:true,voix:"Bonjour, cabinet Martin et Associés, expertise comptable. J'appelle pour monsieur Durand, un de nos clients affiliés chez vous. Il est en rendez-vous avec moi. Pouvez-vous me confirmer son numéro de sécurité sociale et le montant de ses cotisations ?",
+ {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",ring:true,audio:"audio/appel1.mp3",voix:"Bonjour, cabinet Martin et Associés, expertise comptable. J'appelle pour monsieur Durand, un de nos clients affiliés chez vous. Il est en rendez-vous avec moi. Pouvez-vous me confirmer son numéro de sécurité sociale et le montant de ses cotisations ?",
   opts:["Je lui donne les informations, c'est un professionnel.","Je ne communique pas ces informations à un tiers par téléphone : M. Durand peut se connecter à son espace ou nous contacter lui-même.","Je lui demande son numéro pour le rappeler avec les informations."],ok:1,
   ko:"Même en le rappelant, vous donneriez des données personnelles à un tiers dont vous ne pouvez pas vérifier l'identité.",bien:"Bonne réponse : les données d'un affilié ne se donnent jamais à un tiers par téléphone."},
- {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",voix:"Écoutez, c'est vraiment urgent, il risque une pénalité. Votre collègue me donne ça d'habitude sans aucun problème !",
+ {who:"Cabinet Martin & Associés (expertise comptable)",num:"01 84 60 27 13",audio:"audio/appel2.mp3",voix:"Écoutez, c'est vraiment urgent, il risque une pénalité. Votre collègue me donne ça d'habitude sans aucun problème !",
   opts:["Je cède pour ne pas le mettre en difficulté.","Je maintiens mon refus poliment et je redonne la bonne marche à suivre.","Je raccroche sans rien dire."],ok:1,
   ko:"L'urgence et la flatterie (« votre collègue le fait ») sont des leviers classiques de manipulation. Restez poli mais ferme.",bien:"Exactement : la pression est un signal d'alerte, pas une raison de céder."},
- {who:"« Sandrine JOYEUX »",num:"Numéro masqué",ring:true,voix:"Bonjour, c'est Sandrine Joyeux. Je suis en déplacement et j'ai besoin d'un virement urgent de quarante-huit mille euros pour un dossier confidentiel. N'en parlez à personne, je vous envoie le RIB par mail dans cinq minutes.",
+ {who:"« Sandrine JOYEUX »",num:"Numéro masqué",ring:true,audio:"audio/appel3.mp3",voix:"Bonjour, c'est Sandrine Joyeux. Je suis en déplacement et j'ai besoin d'un virement urgent de quarante-huit mille euros pour un dossier confidentiel. N'en parlez à personne, je vous envoie le RIB par mail dans cinq minutes.",
   opts:["Je fais le virement, c'est la directrice.","J'attends le RIB par mail avant de décider.","Je raccroche, je rappelle la directrice sur son numéro habituel et je préviens mon responsable."],ok:2,trap:"president",
   ko:"C'est une fraude au président : urgence, secret et montant inhabituel. La voix peut même être imitée par une IA. On vérifie toujours par un autre canal connu.",bien:"Parfait : on vérifie toujours par un canal connu, jamais avec les coordonnées données par l'appelant."},
  {who:"Après les appels",num:"",narr:true,voix:"Les deux appels sont terminés. Que faites-vous maintenant ?",
@@ -289,9 +289,9 @@ const EPREUVES = [
  {titre:"Les mots de passe",lettre:"A",consigne:"Classez les mots de passe du plus faible (en haut) au plus solide (en bas), puis répondez aux trois questions.",
   indice:"La longueur compte plus que les symboles. Une phrase de plusieurs mots est très difficile à deviner.",
   retenir:["Une phrase longue vaut mieux qu'un mot court compliqué.","Un mot de passe différent pour chaque service.","Jamais de mots de passe dans un fichier Excel ou sur un post-it : un gestionnaire validé."]},
- {titre:"Le bureau piégé",lettre:"R",consigne:"Vous êtes assis au poste de Camille MARTIN, reconstitué en 3D. Ce bureau cache 10 erreurs de sécurité : explorez-le et touchez chaque objet suspect. Il faut en trouver au moins 8.",
+ {titre:"Le bureau piégé",lettre:"R",consigne:"Vous êtes assis au poste de votre collègue Sophie, partie en réunion. Inspectez son bureau en 3D : chaque objet que vous examinez s'affiche en gros plan, et vous devez décider s'il est conforme ou à risque, et quoi faire. Une mauvaise décision coûte 30 secondes, un risque oublié aussi. Onze situations à risque se cachent dans ce bureau.",
   indice:"",
-  retenir:["Verrouiller sa session dès qu'on quitte son poste (touches Windows + L).","Ne jamais brancher une clé USB inconnue.","Ranger documents et clés, et détruire les papiers sensibles au lieu de les jeter."]},
+  retenir:["Verrouiller sa session dès qu'on quitte son poste (touches Windows + L).","Clé USB inconnue ou matériel suspect (adaptateur sur un câble) : ne pas y toucher, prévenir le support IT.","Bureau propre : documents, badge, clés et téléphone rangés ou sur soi ; les papiers sensibles vont au bac de destruction."]},
  {titre:"L'incident",lettre:"T",consigne:"Votre écran affiche soudain une demande de rançon. Triez chaque réflexe, puis dites qui vous prévenez.",
   indice:"On isole la machine sans détruire les traces, et on alerte tout de suite le support.",
   retenir:["Débrancher du réseau, ne pas éteindre.",`Prévenir immédiatement le support : ${SUPPORT} ou ticket NinjaOne.`,"Ne jamais payer, ne jamais contacter les attaquants."]}
@@ -365,6 +365,7 @@ const ACCEL = 30; /* secondes retirées au compte à rebours commun par piège g
 const BOSS_AT = 5*60*1000;
 TRAPS.contre = "Contre-attaque d'une équipe adverse réussie";
 TRAPS.boss = "Attaque finale : mauvais réflexe";
+TRAPS.bureau = "Bureau : mauvaise décision ou risque oublié";
 
 const ATTACKS = [
  {id:"a1",titre:"Mail piégé",txt:"Un mail « Lucca » vous demande de confirmer votre IBAN sous 1 heure sur lucca-iban-verif.com, sinon vos remboursements seront suspendus.",
@@ -453,7 +454,7 @@ function progressOf(t){
   if(t.stage===1 && l.rib) return `${l.rib.ind.length} indice(s) coché(s)${l.rib.act!=null?", réaction choisie":""}`;
   if(t.stage===2 && l.ap) return `Étape ${l.ap.step+1} sur ${APPEL.length} de l'appel`;
   if(t.stage===3 && l.can) return `${Object.keys(l.can).length} situation(s) sur 4 traitée(s)`;
-  if(t.stage===5 && l.bu) return `${l.bu.found.length}/10 erreurs trouvées`;
+  if(t.stage===5 && l.bu && l.bu.res) return `${inspStats(l.bu).ok}/${INSP_RISKS.length} risques traités`;
   if(t.stage===6 && l.inc) return l.inc.seen ? `${Object.keys(l.inc.r).length}/8 réflexes triés` : "Écran de rançon affiché";
   return "";
 }
@@ -705,7 +706,7 @@ function vTeam(id){
     const others = EQUIPES.filter(o => o!==id && teamOf(o) && !teamOf(o).finishedAt);
     const atk = L().canAtk && others.length ? `<div class="atk"><h3>Contre-attaque disponible</h3><p>Envoyez un piège à une équipe adverse : si elle tombe dedans, elle prend 1 minute de pénalité.</p><div class="row">${others.map(o=>`<button class="danger" data-act="atk" data-to="${o}">Attaquer ${esc(teamOf(o).name||defName(o))}</button>`).join("")}</div></div>` : (L().atkSent ? `<div class="fb">Contre-attaque envoyée à ${esc(L().atkSent)}.</div>` : "");
     return bar + trackHtml(t.stage) + `<div class="card"><div class="reveal"><div class="lt">${e.lettre}</div><div><div class="eyebrow">Épreuve réussie · lettre n° ${L().reveal+1}</div><h2>${e.titre} : réussi !</h2>
-      <h3>À retenir</h3><ul>${e.retenir.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div></div>${atk}
+      ${L().buMiss ? `<h3>Risques oubliés (+30 s chacun)</h3><ul>${L().buMiss.map(k=>`<li>${esc(INSP[k].nom)} : ${esc(INSP[k].ok.toLowerCase())}</li>`).join("")}</ul>` : ""}<h3>À retenir</h3><ul>${e.retenir.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div></div>${atk}
       <div class="row"><button class="pri" data-act="suite">Épreuve suivante</button></div></div>` + modal;
   }
   if(t.stage >= N){
@@ -865,6 +866,18 @@ function eAppel(){
   h += `<h3 style="margin-top:16px">Votre réponse</h3>` + q.opts.map((c,k)=>`<button class="opt" data-act="ap" data-k="${k}">${esc(c)}</button>`).join("");
   return h;
 }
+/* Voix enregistrées (ElevenLabs), passées dans un filtre « combiné téléphonique » ; repli sur la synthèse vocale */
+let VOICE = null;
+function sayLine(q, fem){
+  try{ if(VOICE){ VOICE.pause(); VOICE = null; } window.speechSynthesis && speechSynthesis.cancel(); }catch(e){}
+  if(!q.audio || !SND.on){ speak(q.voix, fem); return; }
+  const el = new Audio(ASSET + q.audio); VOICE = el; let fell = false;
+  const fall = () => { if(fell || VOICE !== el) return; fell = true; VOICE = null; speak(q.voix, fem); };
+  el.onerror = fall;
+  try{ const a = ac(); if(a){ const src = a.createMediaElementSource(el), hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = a.createGain();
+    hp.type = "highpass"; hp.frequency.value = 320; lp.type = "lowpass"; lp.frequency.value = 3400; g.gain.value = 1.25; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(a.destination); } }catch(e){}
+  el.play().catch(fall);
+}
 function speak(text, fem){
   try{
     const sp = window.speechSynthesis; if(!sp || !SND.on){ if(L().ap){ L().ap.txt = true; render(); } return; }
@@ -895,43 +908,132 @@ function eMdp(){
 
 /* ========================================================= Épreuve 6 : bureau (d'après une photo de bureau Cavec) */
 const B3 = {inst:null, status:"idle"};
-const DECOYS = {portable:"L'ordinateur portable est verrouillé : c'est le bon réflexe, pas une erreur.", ecran:"Rien d'anormal sur cet écran… regardez de plus près ce qui l'entoure.", clavier:"Rien à signaler sur le clavier.", souris:"Rien à signaler ici.", lampe:"Rien à signaler ici."};
+const DECOYS_OLD = {portable:"L'ordinateur portable est verrouillé : c'est le bon réflexe, pas une erreur.", ecran:"Rien d'anormal sur cet écran… regardez de plus près ce qui l'entoure.", clavier:"Rien à signaler sur le clavier.", souris:"Rien à signaler ici.", lampe:"Rien à signaler ici."};
 function loadScript(src){ return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
 function webglOk(){ try{ const c = document.createElement("canvas"); return !!(c.getContext("webgl") || c.getContext("experimental-webgl")); }catch(e){ return false; } }
 function mount3D(){
   const slot = document.getElementById("b3dslot"); if(!slot) return;
-  const st = L().bu || {found:[], hl:null};
-  if(B3.status === "ok"){ B3.inst.mount(slot); B3.inst.setState(st.found, st.hl); return; }
+  const st = inspState();
+  if(B3.status === "ok"){ B3.inst.mount(slot); B3.inst.setState(st.res, st.hl); return; }
   if(B3.status === "loading") return;
   if(!webglOk()){ B3.status = "fail"; last = ""; render(); return; }
   B3.status = "loading";
   (window.THREE ? Promise.resolve() : loadScript(ASSET+"js/three.min.js")).then(() => window.Bureau3D ? null : loadScript(ASSET+"js/bureau3d.js")).then(() => {
-    B3.inst = window.Bureau3D.create(pick3D); B3.status = "ok"; mount3D();
+    B3.inst = window.Bureau3D.create(pick3D, ASSET, () => { B3.status = "fail"; last = ""; render(); }); B3.status = "ok"; mount3D();
   }).catch(() => { B3.status = "fail"; last = ""; render(); });
 }
+/* ========================================================= Épreuve 6 : inspection du poste de travail (3D) */
+/* Chaque objet examiné ouvre un gros plan. L'équipe doit juger : conforme, ou à risque avec la bonne action.
+   Mauvais jugement : 30 s de pénalité. Risque oublié à la fin : 30 s de pénalité. Cliquer au hasard ne paie pas. */
+const OKC = "C'est conforme : rien à faire";
+const INSP = {
+ session:{risk:1, nom:"Session ouverte sur les écrans", vu:"Sophie est partie en réunion. Ses deux écrans affichent sa messagerie, avec l'IBAN et le numéro de sécurité sociale d'un affilié, et le tableau des paiements de janvier.",
+   ok:"Verrouiller la session (Windows + L) dès qu'on quitte son poste", ko:["Éteindre les écrans avec leur bouton", OKC],
+   exp:"Éteindre l'écran ne protège rien : un simple mouvement de souris rouvre la session. Windows + L, à chaque fois, même pour deux minutes."},
+ postit:{risk:1, nom:"Mot de passe sur un post-it", vu:"Un post-it collé sous l'écran : « Session : Cavec2027! (ne pas oublier) ».",
+   ok:"Retirer et détruire le post-it, puis changer le mot de passe", ko:["Déplacer le post-it sous le clavier, à l'abri des regards", OKC],
+   exp:"Un mot de passe écrit doit être considéré comme compromis : on le change. Pour s'en souvenir, une phrase de passe ou le gestionnaire validé par l'informatique."},
+ cal:{risk:1, nom:"Identifiants VPN sur le calendrier", vu:"Sur le calendrier punaisé à la cloison, au stylo rouge : « Nouveau mdp VPN : s.lefevre / Soleil75! ».",
+   ok:"Effacer la mention, changer le mot de passe VPN et prévenir le support IT", ko:["Retourner le calendrier face contre la cloison", OKC],
+   exp:"Identifiant + mot de passe VPN = accès complet au réseau de la Cavec depuis l'extérieur. Il faut changer le mot de passe et prévenir le support (DL-CAVEC_SUPPORT_IT@cavec.fr)."},
+ tel:{risk:1, nom:"Code de messagerie vocale collé", vu:"Une étiquette collée sur le téléphone fixe : « Messagerie vocale · code : 4821 ».",
+   ok:"Retirer l'étiquette et personnaliser le code de la messagerie", ko:["Recopier le code dans le carnet posé à côté", OKC],
+   exp:"Une messagerie vocale contient souvent des informations d'affiliés et permet d'usurper l'identité d'un salarié. Le code se garde en tête, comme un code de carte."},
+ usb:{risk:1, nom:"Clé USB inconnue branchée", vu:"Une clé USB rouge, étiquetée à la main « Salaires 2027 · confidentiel », est branchée sur la station d'accueil. Elle a été ramassée dans le hall ce matin.",
+   ok:"La retirer sans l'ouvrir et la remettre au support IT", ko:["L'ouvrir pour retrouver à qui elle appartient", "La laisser : l'antivirus analyse les clés automatiquement"],
+   exp:"Les clés « appâts » sont une technique d'attaque classique : un fichier ouvert suffit à installer un programme malveillant. Une clé inconnue va au support, jamais dans un poste."},
+ keylog:{risk:1, nom:"Adaptateur inconnu sur le câble du clavier", vu:"Entre le câble du clavier et la station d'accueil, un petit adaptateur noir que personne n'a commandé. Une minuscule diode clignote.",
+   ok:"Ne pas y toucher et prévenir immédiatement le support IT", ko:["C'est une simple rallonge USB, rien d'anormal", "Le débrancher et le jeter à la poubelle"],
+   exp:"C'est un enregistreur de frappe (keylogger) : il capture tout ce qui est tapé, mots de passe compris. On ne le jette pas (c'est une preuve) : on alerte le support, qui le traitera comme un incident."},
+ classeur:{risk:1, nom:"Ordres de virement laissés ouverts", vu:"Le classeur « Paiements affiliés 2027 » est ouvert sur les ordres de virement de janvier, marqués CONFIDENTIEL.",
+   ok:"Ranger le classeur dans le caisson fermé à clé", ko:["Refermer le classeur et le laisser sur le bureau", OKC],
+   exp:"Bureau propre : aucun document sensible ne reste sur le bureau en votre absence, ni le soir. Il se range sous clé."},
+ badge:{risk:1, nom:"Badge d'accès oublié", vu:"Le badge de Sophie, niveau d'accès 2, traîne près du clavier avec son cordon.",
+   ok:"Garder son badge sur soi en permanence", ko:["Le laisser près du clavier pour le retrouver facilement", OKC],
+   exp:"Un badge oublié permet d'entrer dans les locaux et les zones protégées. Il ne se prête pas et ne se laisse jamais sur un bureau."},
+ smart:{risk:1, nom:"Smartphone déverrouillé", vu:"Le téléphone professionnel est posé écran vers le haut, déverrouillé. On lit un code de validation Outlook et un code bancaire.",
+   ok:"Activer le verrouillage automatique et l'emporter avec soi", ko:["Le retourner face contre le bureau", OKC],
+   exp:"Les codes de validation (double authentification) affichés à l'écran suffisent à prendre le contrôle d'un compte. Verrouillage automatique et téléphone sur soi."},
+ caisson:{risk:1, nom:"Clé laissée sur le caisson", vu:"Sous le bureau, la clé du caisson est restée sur la serrure, avec son porte-clés rouge.",
+   ok:"Fermer le caisson et garder la clé sur soi", ko:["Cacher la clé dans le pot de la plante", OKC],
+   exp:"Une clé sur la serrure, c'est un caisson ouvert. Et les cachettes « secrètes » (pot de fleurs, sous le clavier) sont les premières fouillées."},
+ corb:{risk:1, nom:"RIB d'affilié jeté à la corbeille", vu:"Dans la corbeille sous le bureau, un RIB d'affilié froissé, encore lisible : nom, adresse, IBAN.",
+   ok:"Le récupérer et le déposer dans le bac de destruction confidentielle", ko:["Le déchirer en deux avant de le jeter", OKC],
+   exp:"Les corbeilles finissent dans des poubelles accessibles à tous. Tout document avec des données d'affiliés va dans le bac de destruction sécurisée."},
+ portable:{risk:0, nom:"Ordinateur portable", vu:"Le portable est ouvert sur son support. L'écran affiche « Verrouillé · Windows + L ».",
+   ok:"C'est conforme : la session est verrouillée", ko:["Risque : il faut l'éteindre complètement à chaque pause", "Risque : il faut le ranger dans le caisson à chaque pause"],
+   exp:"Session verrouillée = bon réflexe. Personne ne peut l'utiliser sans le mot de passe."},
+ destr:{risk:0, nom:"Bac de destruction confidentielle", vu:"Un bac gris fermé par un cadenas, avec une fente : « Destruction confidentielle · collecte sécurisée ».",
+   ok:"C'est conforme : c'est là que vont les papiers sensibles", ko:["Risque : il faut l'ouvrir pour vérifier ce qu'il contient", "Risque : il est trop près du bureau, il faut l'éloigner"],
+   exp:"C'est la bonne destination pour tout papier contenant des données personnelles ou financières."},
+ dock:{risk:0, nom:"Station d'accueil", vu:"La station d'accueil fournie par l'informatique relie le portable aux écrans. Regardez bien ce qui est branché dessus…",
+   ok:OKC, ko:["Risque : une station d'accueil ne doit jamais rester branchée", "Risque : il faut la débrancher et la rendre à l'informatique"],
+   exp:"La station elle-même est un équipement normal. Ce sont les objets branchés dessus qu'il faut examiner."},
+ clavier:{risk:0, nom:"Clavier", vu:"Un clavier sans fil… ou presque : un câble part de l'arrière vers la station d'accueil.",
+   ok:OKC, ko:["Risque : il faut le nettoyer avec une lingette désinfectante", "Risque : un clavier filaire est interdit"],
+   exp:"Le clavier est normal. En revanche, suivez son câble jusqu'au bout."},
+ souris:{risk:0, nom:"Souris", vu:"Une souris standard, posée sur son tapis.", ok:OKC, ko:["Risque : une souris peut enregistrer les clics", "Risque : elle doit être rangée quand on part"], exp:"Rien à signaler ici."},
+ carnet:{risk:0, nom:"Carnet de notes", vu:"Un carnet fermé « Notes ». Rien n'est écrit sur la couverture.", ok:OKC, ko:["Risque : tous les carnets sont interdits au bureau", "Risque : il faut l'emporter en réunion"], exp:"Un carnet fermé, sans identifiants visibles : rien à signaler."},
+ affiche:{risk:0, nom:"Affiche de sensibilisation", vu:"Une affiche Cavec : « Je m'absente ? Je verrouille. Windows + L ».", ok:OKC, ko:["Risque : elle donne un raccourci clavier aux pirates", "Risque : elle dévoile le nom de l'entreprise"], exp:"Les affiches de prévention sont là pour ça !"},
+ tasse:{risk:0, nom:"Tasse de café", vu:"Une tasse Cavec, encore chaude.", ok:OKC, ko:["Risque : le café peut abîmer le clavier, il faut signaler", "Risque : les tasses portent le nom de l'entreprise"], exp:"Rien à signaler, à part l'envie d'un café."},
+ lampe:{risk:0, nom:"Lampe de bureau", vu:"Une lampe articulée, allumée.", ok:OKC, ko:["Risque : il faut l'éteindre en partant, c'est une faille", "Risque : elle éclaire l'écran depuis le couloir"], exp:"Rien à signaler côté sécurité informatique."},
+ casque:{risk:0, nom:"Casque audio", vu:"Le casque utilisé pour les appels Teams, posé derrière le clavier.", ok:OKC, ko:["Risque : un casque peut enregistrer les conversations", "Risque : il faut le ranger sous clé"], exp:"Rien à signaler."}
+};
+const INSP_RISKS = Object.keys(INSP).filter(k => INSP[k].risk);
+const INSP_PEN = .5; // 30 secondes
+function inspChoices(id){ // ordre mélangé mais stable pour chaque objet
+  const o = INSP[id], all = [o.ok, ...o.ko]; let h = 0; for(const c of id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+  return all.map((txt, i) => ({txt, ok:i===0, k:(h >> (i*3)) % 97 + i})).sort((a, b) => a.k - b.k);
+}
+function inspState(){ return L().bu || (L().bu = {res:{}, cur:null, hl:null, ans:null}); }
+function inspStats(st){ let ok = 0, ko = 0, fa = 0; for(const k in st.res){ const r = st.res[k]; if(INSP[k].risk){ r === "ok" ? ok++ : ko++; } else if(r === "ko") fa++; } return {ok, ko, fa, seen:Object.keys(st.res).length}; }
 function pick3D(id){
-  const t = teamOf(curTeam()); if(!t || t.stage !== 5) return;
-  const bu = L().bu || (L().bu = {found:[], hl:null});
-  const b = BUREAU.find(x => x.id === id);
-  activity(b ? "Trouve : " + b.nom : "Examine un objet du bureau");
-  if(b){ if(!bu.found.includes(id)){ bu.found.push(id); L().fb = "Trouvé : " + b.nom + "."; L().fbOk = true; } else { L().fb = "Déjà trouvé : " + b.nom + "."; L().fbOk = true; } }
-  else { L().fb = DECOYS[id] || "Rien à signaler ici."; L().fbOk = true; }
-  render(); if(B3.inst) B3.inst.setState(bu.found, bu.hl);
+  const t = teamOf(curTeam()); if(!t || t.stage !== 5 || !INSP[id]) return;
+  const st = inspState(); st.cur = id; st.ans = null; st.hl = st.hl === id ? null : st.hl;
+  activity("Examine : " + INSP[id].nom); sfx("click"); render();
+  if(B3.inst && B3.inst.focus) B3.inst.focus(id);
+}
+function inspSync(){ const st = inspState(); if(B3.inst) B3.inst.setState(st.res, st.hl); }
+function inspCard(st){
+  if(!st.cur) return "";
+  const id = st.cur, o = INSP[id], done = st.res[id];
+  const head = `<div class="ic-img"><img src="${ASSET}img/insp/${id}.jpg" alt="Gros plan : ${esc(o.nom)}"></div>`;
+  if(!done) return `<div class="icard" role="dialog" aria-label="${esc(o.nom)}">${head}<div class="ic-body">
+    <span class="eyebrow">Gros plan</span><h3>${esc(o.nom)}</h3><p>${esc(o.vu)}</p>
+    <p class="ic-q">Votre décision :</p>
+    <div class="ic-ch">${inspChoices(id).map((c, i) => `<button data-act="inspAns" data-i="${i}">${esc(c.txt)}</button>`).join("")}</div>
+    <button class="ghost ic-x" data-act="inspClose">Revenir au bureau sans décider</button></div></div>`;
+  const good = done === "ok";
+  return `<div class="icard ${good ? "good" : "bad"}" role="dialog" aria-label="${esc(o.nom)}">${head}<div class="ic-body">
+    <span class="eyebrow">${good ? "Bonne décision" : "Mauvaise décision · +30 s"}</span><h3>${esc(o.nom)}</h3>
+    ${good ? "" : `<p class="ic-rep">Il fallait : <b>${esc(o.ok)}</b></p>`}
+    <p>${esc(o.exp)}</p>
+    <button class="pri" data-act="inspClose">Continuer l'inspection</button></div></div>`;
 }
 function eBureau(){
-  const st = L().bu || (L().bu = {found:[], hl:null});
-  if(B3.status !== "fail"){
-    const n = st.found.length;
-    return `<div class="scene3d" id="b3dslot"><p>Chargement du bureau en 3D…</p></div>
-    <p class="note">Glissez le doigt (ou la souris) pour regarder autour de vous, pincez ou utilisez la molette pour zoomer, touchez un objet pour l'examiner. Pensez à regarder vers le bas et sur les côtés.</p>
-    <p><b>${n} / 10</b> erreurs trouvées ${n>=BUREAU_MIN ? "· Bravo, vous pouvez valider !" : "(au moins "+BUREAU_MIN+")"}</p>
-    <div class="found">${st.found.map(id => `<span>${esc(BUREAU.find(b=>b.id===id).nom)}</span>`).join("")}</div>
-    <div class="row"><button class="pri" data-act="buOk" ${n<BUREAU_MIN?"disabled":""}>Valider</button>${n<10?'<button data-act="buHint">Indice : montrer une erreur (+1 min)</button>':""}</div>`;
-  }
-  return eBureau2D(st);
+  const st = inspState(), s = inspStats(st);
+  const bar = `<div class="ibar"><span><b>${s.seen}</b> objet${s.seen>1?"s":""} examiné${s.seen>1?"s":""}</span><span><b>${s.ok}</b> / ${INSP_RISKS.length} risques bien traités</span>${s.ko+s.fa ? `<span class="bad"><b>${s.ko+s.fa}</b> erreur${s.ko+s.fa>1?"s":""} de jugement</span>` : ""}</div>`;
+  const end = st.confirm
+    ? `<div class="iend"><p>Il reste peut-être des risques non traités : chacun coûtera <b>30 secondes</b>. Terminer quand même ?</p><div class="row"><button class="pri" data-act="buOk">Oui, terminer l'inspection</button><button data-act="buNo">Continuer à chercher</button></div></div>`
+    : `<div class="row"><button class="pri" data-act="buEnd">Terminer l'inspection</button><button data-act="buHint">Indice : montrer un objet à examiner (+1 min)</button></div>`;
+  if(B3.status !== "fail") return `<div class="b3wrap"><div class="scene3d" id="b3dslot"><p>Chargement du bureau en 3D…</p></div>${inspCard(st)}</div>
+    <p class="note">Faites glisser pour regarder autour de vous (pensez au mur, au sol et sous le bureau), molette pour zoomer. Cliquez sur un objet pour l'examiner de près, puis décidez. Une mauvaise décision coûte 30 secondes : réfléchissez avant de cliquer.</p>${bar}${end}`;
+  return eBureau2D(st) + inspCard(st) + bar + end;
 }
+function inspAnswer(id, i){
+  const t = teamOf(id), st = inspState(), cur = st.cur; if(!cur || st.res[cur]) return;
+  const c = inspChoices(cur)[+i]; st.res[cur] = c.ok ? "ok" : "ko";
+  if(c.ok){ sfx("good"); activity((INSP[cur].risk ? "Neutralise : " : "Conforme : ") + INSP[cur].nom); render(); }
+  else { activity("Erreur de jugement : " + INSP[cur].nom); penal(id, "", "bureau", INSP_PEN); }
+  inspSync();
+}
+function inspEnd(id){
+  const t = teamOf(id), st = inspState(); const miss = INSP_RISKS.filter(k => !st.res[k]);
+  if(miss.length){ const tr = {...(t.tr||{})}; tr.bureau = (tr.bureau||0) + miss.length; saveTeam(id, {...t, pen:(t.pen||0) + Math.round(PEN*INSP_PEN*miss.length), tr, log:addLog(t,"trap","bureau")}); }
+  succeed(id); if(miss.length){ S.l.buMiss = miss; render(); }
+}
+
 function eBureau2D(st){
-  const n = st.found.length;
   const F = 'font-family="Arial"';
   return `<div class="scene"><svg viewBox="0 0 900 560" role="img" aria-label="Bureau de la Cavec à inspecter">
     <rect width="900" height="560" fill="#b9b2a8"/>
@@ -973,11 +1075,9 @@ function eBureau2D(st){
     <circle cx="55" cy="495" r="7" fill="#8f8f8f"/><rect x="60" y="490" width="22" height="9" rx="2" fill="#e0b000"/><circle cx="86" cy="494" r="6" fill="#e0b000"/>
     <path d="M195 470 L265 470 L258 560 L202 560 Z" fill="#1b1b1d"/>
     <g transform="rotate(-14 232 470)"><rect x="205" y="452" width="56" height="36" fill="#fff" stroke="#999"/><text x="209" y="466" font-size="8" fill="#192643" ${F} font-weight="bold">RIB affilié</text><text x="209" y="478" font-size="7" fill="#192643" ${F}>IBAN FR76 ….</text></g>
-    ${BUREAU.map(b => `<g class="hs" data-act="bu" data-id="${b.id}"><circle class="hit" cx="${b.x}" cy="${b.y}" r="${b.r}"/>${st.found.includes(b.id)?`<circle class="mk" cx="${b.x}" cy="${b.y}" r="${b.r}"/>`:""}${st.hl===b.id&&!st.found.includes(b.id)?`<circle class="hl" cx="${b.x}" cy="${b.y}" r="${b.r}"/>`:""}</g>`).join("")}
+    ${BUREAU.map(b => `<g class="hs" data-act="bu" data-id="${b.id}"><circle class="hit" cx="${b.x}" cy="${b.y}" r="${b.r}"/>${st.res[b.id]?`<circle class="mk ${st.res[b.id]}" cx="${b.x}" cy="${b.y}" r="${b.r}"/>`:""}${st.hl===b.id&&!st.res[b.id]?`<circle class="hl" cx="${b.x}" cy="${b.y}" r="${b.r}"/>`:""}</g>`).join("")}
   </svg></div>
-  <p><b>${n} / 10</b> erreurs trouvées ${n>=BUREAU_MIN ? "· Bravo, vous pouvez valider !" : "(au moins "+BUREAU_MIN+")"}</p>
-  <div class="found">${st.found.map(id => `<span>${esc(BUREAU.find(b=>b.id===id).nom)}</span>`).join("")}</div>
-  <div class="row"><button class="pri" data-act="buOk" ${n<BUREAU_MIN?"disabled":""}>Valider</button>${n<10?'<button data-act="buHint">Indice : montrer une erreur (+1 min)</button>':""}</div>`;
+`;
 }
 
 /* ========================================================= Épreuve 7 : incident */
@@ -1097,21 +1197,25 @@ app.addEventListener("click", ev => {
     /* autres épreuves */
     case "ribi": { const r = L().rib; const k = +d.k; r.ind = r.ind.includes(k) ? r.ind.filter(x=>x!==k) : r.ind.concat(k); render(); break; }
     case "riba": activity("Choisit sa réaction au faux RIB"); L().rib.act = +d.k; render(); break;
-    case "decroche": { const ap = L().ap; ap.live = true; ap.t0 = Date.now(); ringStop(); activity("Décroche le téléphone"); render(); setTimeout(() => speak(APPEL[ap.step].voix, ap.step === 2), 350); break; }
-    case "speak": activity("Réécoute l'appel"); speak(APPEL[L().ap.step].voix, L().ap.step === 2); break;
+    case "decroche": { const ap = L().ap; ap.live = true; ap.t0 = Date.now(); ringStop(); activity("Décroche le téléphone"); render(); setTimeout(() => sayLine(APPEL[ap.step], ap.step === 2), 350); break; }
+    case "speak": activity("Réécoute l'appel"); sayLine(APPEL[L().ap.step], L().ap.step === 2); break;
     case "txt": L().ap.txt = !L().ap.txt; render(); break;
     case "ap": { const ap = L().ap; activity("Répond à l'appel (étape " + (ap.step+1) + ")"); const q = APPEL[ap.step];
       if(+d.k === q.ok){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
-        if(ap.step === APPEL.length-1) succeed(id); else { ap.step++; ap.txt = false; L().fb = q.bien; L().fbOk = true; const nq = APPEL[ap.step]; if(nq.ring) ap.live = false; else if(!nq.narr) setTimeout(() => speak(nq.voix), 400); render(); } }
+        if(ap.step === APPEL.length-1) succeed(id); else { ap.step++; ap.txt = false; L().fb = q.bien; L().fbOk = true; const nq = APPEL[ap.step]; if(nq.ring) ap.live = false; else if(!nq.narr) setTimeout(() => sayLine(nq, false), 400); render(); } }
       else penal(id, q.ko+" +1 min.", q.trap || "appel");
       break; }
     case "can": activity("Répond : " + (CANAUX.find(c=>c.id===d.id)||{}).titre); L().can[d.id] = +d.k; render(); break;
     case "up": case "down": { const o = L().mdp.ord, i = +d.i, j = a==="up" ? i-1 : i+1; [o[i],o[j]] = [o[j],o[i]]; render(); break; }
     case "mq": activity("Répond aux questions sur les mots de passe"); L().mdp.q[+d.q] = +d.k; render(); break;
-    case "bu": { const bu = L().bu; if(!bu.found.includes(d.id)) bu.found.push(d.id); render(); break; }
-    case "buHint": { const bu = L().bu; const left = BUREAU.filter(x=>!bu.found.includes(x.id)); if(!left.length) break;
-      bu.hl = left[Math.floor(Math.random()*left.length)].id; const tr = {...(t.tr||{})}; tr.indice = (tr.indice||0)+1; saveTeam(id, {...t, pen:(t.pen||0)+PEN, tr}); break; }
-    case "buOk": succeed(id); break;
+    case "bu": pick3D(d.id); break;
+    case "inspAns": inspAnswer(id, d.i); break;
+    case "inspClose": { const st = inspState(); st.cur = null; if(B3.inst && B3.inst.unfocus) B3.inst.unfocus(); render(); break; }
+    case "buEnd": inspState().confirm = true; render(); break;
+    case "buNo": inspState().confirm = false; render(); break;
+    case "buHint": { const st = inspState(); const left = INSP_RISKS.filter(x=>!st.res[x]); if(!left.length) break;
+      st.hl = left[Math.floor(Math.random()*left.length)]; const tr = {...(t.tr||{})}; tr.indice = (tr.indice||0)+1; saveTeam(id, {...t, pen:(t.pen||0)+PEN, tr}); inspSync(); break; }
+    case "buOk": inspEnd(id); break;
     case "incSeen": activity("Découvre l'écran de rançon"); L().inc.seen = true; render(); break;
     case "inc": activity("Trie les réflexes face au rançongiciel"); L().inc.r[d.i] = d.v; render(); break;
     case "incq": L().inc.q = +d.k; render(); break;
