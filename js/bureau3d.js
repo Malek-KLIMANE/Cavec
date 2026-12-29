@@ -3709,14 +3709,14 @@ function create(onPick, base, onFail){
     ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if(ptrs.size === 2){ const [a, b] = [...ptrs.values()]; setFov(f0 * pinch / Math.max(20, Math.hypot(a.x-b.x, a.y-b.y))); return; }
     if(!drag || focused) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-    const k = fov / 58 * .0042; yaw = clamp(drag.yaw + dx*k, -1.75, 1.75); pitch = clamp(drag.pitch + dy*k, -1.3, .45); dirty = true; });
+    const k = fov / 58 * .0042; yaw = clamp(drag.yaw + dx*k, -1.3, 1.3); pitch = clamp(drag.pitch + dy*k, -1.3, .45); dirty = true; });
   const up = e => { const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if(!ptrs.size){ drag = null; cv.style.cursor = hover ? "pointer" : "grab"; }
     if(was && moved < 6 && e.type === "pointerup" && ptrs.size === 0){ const id = pick(e.clientX, e.clientY); if(id) onPick(id); } };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("pointerleave", () => setHover(null));
   cv.addEventListener("wheel", e => { e.preventDefault(); setFov(fov + e.deltaY * .025); }, {passive:false});
   cv.addEventListener("keydown", e => { const s = .06; if(focused) return;
-    if(e.key === "ArrowLeft") yaw = clamp(yaw + s, -1.75, 1.75); else if(e.key === "ArrowRight") yaw = clamp(yaw - s, -1.75, 1.75);
+    if(e.key === "ArrowLeft") yaw = clamp(yaw + s, -1.3, 1.3); else if(e.key === "ArrowRight") yaw = clamp(yaw - s, -1.3, 1.3);
     else if(e.key === "ArrowUp") pitch = clamp(pitch + s, -1.3, .45); else if(e.key === "ArrowDown") pitch = clamp(pitch - s, -1.3, .45); else return; e.preventDefault(); dirty = true; });
   function setFov(v){ fov = clamp(v, 24, 66); dirty = true; }
 

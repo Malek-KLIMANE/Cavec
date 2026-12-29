@@ -976,8 +976,7 @@ const INSP = {
  carnet:{risk:0, nom:"Carnet de notes", vu:"Un carnet fermé « Notes ». Rien n'est écrit sur la couverture.", ok:OKC, ko:["Risque : tous les carnets sont interdits au bureau", "Risque : il faut l'emporter en réunion"], exp:"Un carnet fermé, sans identifiants visibles : rien à signaler."},
  affiche:{risk:0, nom:"Affiche de sensibilisation", vu:"Une affiche Cavec : « Je m'absente ? Je verrouille. Windows + L ».", ok:OKC, ko:["Risque : elle donne un raccourci clavier aux pirates", "Risque : elle dévoile le nom de l'entreprise"], exp:"Les affiches de prévention sont là pour ça !"},
  tasse:{risk:0, nom:"Tasse de café", vu:"Une tasse Cavec, encore chaude.", ok:OKC, ko:["Risque : le café peut abîmer le clavier, il faut signaler", "Risque : les tasses portent le nom de l'entreprise"], exp:"Rien à signaler, à part l'envie d'un café."},
- lampe:{risk:0, nom:"Lampe de bureau", vu:"Une lampe articulée, allumée.", ok:OKC, ko:["Risque : il faut l'éteindre en partant, c'est une faille", "Risque : elle éclaire l'écran depuis le couloir"], exp:"Rien à signaler côté sécurité informatique."},
- casque:{risk:0, nom:"Casque audio", vu:"Le casque utilisé pour les appels Teams, posé derrière le clavier.", ok:OKC, ko:["Risque : un casque peut enregistrer les conversations", "Risque : il faut le ranger sous clé"], exp:"Rien à signaler."}
+ lampe:{risk:0, nom:"Lampe de bureau", vu:"Une lampe articulée, allumée.", ok:OKC, ko:["Risque : il faut l'éteindre en partant, c'est une faille", "Risque : elle éclaire l'écran depuis le couloir"], exp:"Rien à signaler côté sécurité informatique."}
 };
 const INSP_RISKS = Object.keys(INSP).filter(k => INSP[k].risk);
 const INSP_PEN = .5; // 30 secondes
