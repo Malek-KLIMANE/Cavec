@@ -494,3 +494,28 @@ input:focus{border-color:#2FA8E1;box-shadow:0 0 0 3px #2FA8E133;outline:0}
 @media(max-width:760px){.mission{top:52px}.mthreat{width:120px}}
 .mock.mfa .minfo b{display:inline;font-size:14px;margin:0}
 .reveal + .atk, .reveal ~ .row{grid-column:1/-1}
+/* partage d'écran */
+.shr{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px;padding:14px 18px;border-radius:18px;background:#E0006114;border:1px solid #E0006166}
+.shr b{display:block;font-size:17px}
+.shr span{display:block;font-size:14px;color:#c9d4e6}
+.shr .ko{color:#ff8fb1;margin-top:4px}
+.shr.on{background:#22c55e14;border-color:#22c55e55;padding:8px 14px;justify-content:flex-start}
+.shr.on i{width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px #ef444433;animation:hb 1s infinite}
+.shr.on span{flex:1;color:#bff0cf;font-weight:600}
+.scr{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#05080f;border:1px solid #ffffff1f;cursor:zoom-in}
+.scr img{width:100%;height:100%;object-fit:contain;display:none}
+.scr.on img{display:block}
+.lv{position:absolute;top:10px;left:10px;font-size:11px;font-weight:800;letter-spacing:.08em;background:#ef4444;color:#fff;border-radius:6px;padding:3px 8px;display:none}
+.scr.on .lv{display:block}
+.nos{position:absolute;inset:0;display:grid;place-items:center;color:#7f8fa9;font-size:14px}
+.scr.on .nos{display:none}
+#zoomScr{position:fixed;inset:0;z-index:80;background:#05080fee;display:grid;place-items:center;padding:16px;cursor:zoom-out}
+#zoomScr .zin{width:min(1500px,100%);display:grid;gap:10px;cursor:default}
+#zoomScr .zh{display:flex;align-items:center;gap:12px;color:#fff}
+#zoomScr .zh b{font-size:22px}
+#zoomScr .zh .lv,#zoomScr .zh .nos{position:static;display:none}
+#zoomScr.on .zh .lv{display:inline-block}
+#zoomScr:not(.on) .zh .nos{display:inline}
+#zoomScr .zh button{margin-left:auto}
+#zoomScr img{width:100%;max-height:82vh;object-fit:contain;border-radius:12px;background:#000;display:none}
+#zoomScr.on img{display:block}

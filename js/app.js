@@ -315,7 +315,7 @@ const ICON = {
 
 /* ========================================================= État partagé */
 let db = null, dbState = "attente";
-const G = { game:null, teams:{} };
+const G = { game:null, teams:{}, screens:{} };
 const gameOr = () => G.game || {status:"attente", round:1, startAt:null, surprise:null};
 const queues = {};
 function write(path, data){
@@ -440,8 +440,8 @@ function href(v, n){
   return {home:"#", anim:"#animateur", debrief:"#debrief", podium:"#podium", sup:"#supervision", team:"#equipe-"+n}[v];
 }
 function vPick(){
-  return `<div class="cas eyebrow">TABLETTE D'ÉQUIPE</div><h1 style="font-size:clamp(32px,5vw,50px);font-weight:800">Quelle équipe joue sur cette tablette ?</h1>
-  <p class="lead">Choisissez une seule fois : la page s'en souviendra si vous l'ajoutez à l'écran d'accueil de la tablette.</p>
+  return `<div class="cas eyebrow">ORDINATEUR D'ÉQUIPE</div><h1 style="font-size:clamp(32px,5vw,50px);font-weight:800">Quelle équipe joue sur cet ordinateur ?</h1>
+  <p class="lead">Choisissez votre équipe. Astuce : ajoutez la page en favori sur l'ordinateur pour la retrouver.</p>
   <div class="grid4">${EQUIPES.map(id => `<a class="tile" href="${href("team", id.slice(1))}"><b>${defName(id)}</b><span>Jouer avec l'équipe ${id.slice(1)}</span></a>`).join("")}</div>`;
 }
 
@@ -474,7 +474,7 @@ function vSup(){
   const g = gameOr(), th = threat();
   const panels = EQUIPES.map(id => {
     const t = teamOf(id);
-    if(!t) return `<section class="sp off"><div class="sph"><b>${defName(id)}</b><span>Pas encore connectée</span></div><p class="note">La tablette doit ouvrir ${esc(href("team", id.slice(1)))}.</p></section>`;
+    if(!t) return `<section class="sp off"><div class="scr" data-scr="${id}" data-act="zoom" data-id="${id}" role="button" tabindex="0" aria-label="Agrandir l'écran de ${esc(defName(id))}"><img alt=""><span class="lv">EN DIRECT</span><span class="nos">Écran non partagé</span></div><div class="sph"><b>${defName(id)}</b><span>Pas encore connectée</span></div><p class="note">L'ordinateur de l'équipe doit ouvrir ${esc(href("team", id.slice(1)))}.</p></section>`;
     const nm = t.name || defName(id);
     const status = t.finishedAt ? "Attaque stoppée" : t.stage>=N ? "Code final" : `Épreuve ${t.stage+1} : ${EPREUVES[t.stage].titre}`;
     const items = [...(t.hist||[]).map(h => ({t:h.t, txt:h.txt, c:""})),
@@ -484,6 +484,7 @@ function vSup(){
     const traps = Object.entries(t.tr||{}).filter(([k])=>k!=="indice");
     const live = t.now && !t.finishedAt ? `<div class="now"><span class="k">En ce moment · ${ago(t.now.at)}</span><b>${esc(t.now.txt)}</b>${t.now.prog && t.now.stage===t.stage ? `<span>${esc(t.now.prog)}</span>` : ""}</div>` : `<div class="now"><span class="k">En ce moment</span><b>${t.finishedAt ? "A terminé la partie" : "En attente d'une action"}</b></div>`;
     return `<section class="sp ${t.finishedAt?"done":""}">
+      <div class="scr" data-scr="${id}" data-act="zoom" data-id="${id}" role="button" tabindex="0" aria-label="Agrandir l'écran de ${esc(nm)}"><img alt=""><span class="lv">EN DIRECT</span><span class="nos">Écran non partagé</span></div>
       <div class="sph"><b>${esc(nm)}</b><span class="clock" data-k="tot" data-id="${id}">${fmt(total(t))}</span></div>
       <div class="sps">${esc(status)} · ${Math.round((t.pen||0)/60)} min de pénalité${t.tr&&t.tr.indice?` · ${t.tr.indice} indice(s)`:""}</div>
       ${tilesHtml(t.finishedAt?N:t.stage)}
@@ -513,6 +514,64 @@ function connectDb(){
   return window.claude?.use ? window.claude.use("db") : Promise.resolve(null);
 }
 
+/* ========================================================= Partage d'écran en direct (ordinateurs des équipes) */
+const SHARE = {stream:null, video:null, canvas:null, timer:null, on:false, busy:false, err:null};
+const shareOk = () => MULTI && dbState === "on";
+async function startShare(){
+  const id = curTeam(); if(!id) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ SHARE.err = "Ce navigateur ne permet pas le partage d'écran : utilisez Chrome ou Edge."; render(); return; }
+  try{
+    const st = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:4, width:{ideal:1280}}, audio:false, preferCurrentTab:true, selfBrowserSurface:"include", surfaceSwitching:"exclude", monitorTypeSurfaces:"exclude"});
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.srcObject = st; await v.play();
+    Object.assign(SHARE, {stream:st, video:v, canvas:document.createElement("canvas"), on:true, err:null});
+    st.getVideoTracks()[0].addEventListener("ended", stopShare);
+    SHARE.timer = setInterval(() => sendFrame(id), 1500); sendFrame(id); activity("Partage son écran avec l'animateur"); render();
+  }catch(e){ SHARE.err = "Partage annulé. Cliquez à nouveau sur « Partager mon écran » et choisissez cet onglet."; render(); }
+}
+function sendFrame(id){
+  const v = SHARE.video; if(!v || !db || !v.videoWidth || SHARE.busy) return;
+  const w = Math.min(960, v.videoWidth), h = Math.round(v.videoHeight*w/v.videoWidth), c = SHARE.canvas;
+  c.width = w; c.height = h; c.getContext("2d").drawImage(v, 0, 0, w, h);
+  let img = c.toDataURL("image/jpeg", .55); if(img.length > 800000) img = c.toDataURL("image/jpeg", .3);
+  SHARE.busy = true;
+  Promise.resolve(db.doc("screens/"+id).set({img, at:Date.now(), w, h})).catch(e => console.log("écran", e)).finally(() => { SHARE.busy = false; });
+}
+function stopShare(){
+  if(SHARE.timer) clearInterval(SHARE.timer); SHARE.timer = null;
+  if(SHARE.stream) SHARE.stream.getTracks().forEach(t => t.stop());
+  Object.assign(SHARE, {stream:null, video:null, on:false});
+  const id = curTeam(); if(id && db) Promise.resolve(db.doc("screens/"+id).set({img:"", at:Date.now(), off:true})).catch(() => {});
+  render();
+}
+function shareBanner(){
+  if(!shareOk()) return "";
+  if(SHARE.on) return `<div class="shr on"><i></i><span>Écran partagé en direct avec l'animateur</span><button class="ghost" data-act="shareStop">Arrêter</button></div>`;
+  return `<div class="shr"><div><b>Partagez votre écran avec l'animateur</b><span>Cliquez, puis choisissez « Cet onglet » et « Partager » dans la fenêtre qui s'ouvre. Seule la page du jeu est partagée.</span>${SHARE.err ? `<span class="ko">${esc(SHARE.err)}</span>` : ""}</div><button class="pri" data-act="shareStart">Partager mon écran</button></div>`;
+}
+
+/* côté supervision : miniatures en direct et agrandissement */
+let ZOOM = null;
+function screenLive(id){ const s = G.screens && G.screens[id]; return s && s.img && !s.off && Date.now() - s.at < 12000 ? s : null; }
+function paintScreens(){
+  app.querySelectorAll(".scr[data-scr]").forEach(el => {
+    const s = screenLive(el.dataset.scr), img = el.querySelector("img");
+    el.classList.toggle("on", !!s);
+    if(s && img.dataset.at != s.at){ img.src = s.img; img.dataset.at = s.at; }
+  });
+  const z = document.getElementById("zoomScr");
+  if(z && ZOOM){ const s = screenLive(ZOOM), img = z.querySelector("img"); z.classList.toggle("on", !!s); if(s && img.dataset.at != s.at){ img.src = s.img; img.dataset.at = s.at; } }
+}
+function openZoom(id){
+  ZOOM = id; let z = document.getElementById("zoomScr");
+  if(!z){ z = document.createElement("div"); z.id = "zoomScr"; z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); document.body.appendChild(z);
+    z.addEventListener("click", e => { if(e.target === z || e.target.closest("[data-zx]")) closeZoom(); }); }
+  const t = teamOf(id);
+  z.innerHTML = `<div class="zin"><div class="zh"><b>${esc((t && t.name) || defName(id))}</b><span class="lv">EN DIRECT</span><span class="nos">Écran non partagé pour l'instant</span><button class="ghost" data-zx="1">Fermer</button></div><img alt="Écran de l'équipe en direct"></div>`;
+  paintScreens();
+}
+function closeZoom(){ ZOOM = null; const z = document.getElementById("zoomScr"); if(z) z.remove(); }
+addEventListener("keydown", e => { if(e.key === "Escape" && ZOOM) closeZoom(); });
+
 /* ========================================================= Vues générales */
 function vHome(){
   return `<section class="hero">
@@ -520,8 +579,8 @@ function vHome(){
     <p>Un attaquant a pénétré le réseau. Dans 40 minutes, tous les fichiers seront chiffrés. Sept épreuves, sept lettres, un code pour l'arrêter. Chaque erreur rapproche l'attaquant du but, pour toutes les équipes.</p></div>
     <div><div class="cd">40:00<small>avant le chiffrement</small></div><div class="files" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </section>
-  <h2 class="sect">Pour les équipes <small>à ouvrir sur chaque tablette</small></h2>
-  <div class="grid4">${EQUIPES.map(id => `<a class="tile" href="${href("team", id.slice(1))}"><b>${defName(id)}</b><span>Tablette de l'équipe ${id.slice(1)}</span></a>`).join("")}</div>
+  <h2 class="sect">Pour les équipes <small>à ouvrir sur l'ordinateur de chaque équipe</small></h2>
+  <div class="grid4">${EQUIPES.map(id => `<a class="tile" href="${href("team", id.slice(1))}"><b>${defName(id)}</b><span>Ordinateur de l'équipe ${id.slice(1)}</span></a>`).join("")}</div>
   <h2 class="sect">Pour l'animateur <small>à garder pour vous ou à projeter</small></h2>
   <div class="grid4">
     <a class="tile alt" href="${href("anim")}"><b>Salle de crise</b><span>Écran à projeter : chrono, attaquant, classement, surprises</span></a>
@@ -530,13 +589,13 @@ function vHome(){
     <a class="tile alt" href="${href("podium")}"><b>Podium et diplômes</b><span>À projeter en fin de partie</span></a>
   </div>
   <p class="note">Règles : une mauvaise réponse ou un indice ajoute 1 minute, un piège grave (identifiants saisis, contenu activé, fraude au président) en ajoute 2 et rapproche le chiffrement de 30 secondes pour tout le monde. Les affiliés, IBAN, numéros et mots de passe du jeu sont fictifs.</p>
-  ${dbState==="off" ? '<p class="note">Classement partagé indisponible sur cet appareil : chaque tablette fonctionne en mode autonome.</p>' : ""}`;
+  ${dbState==="off" ? '<p class="note">Classement partagé indisponible sur cet appareil : chaque ordinateur fonctionne en mode autonome.</p>' : ""}`;
 }
 
 function introHtml(){
   const lines = [["Connexion entrante depuis 185.220.xx.xx…",""],["Compte compromis : camille.martin@cavec.fr",""],["Élévation de privilèges… réussie","r"],["Accès au serveur de fichiers \\\\SRV-FICHIERS",""],["Copie des dossiers affiliés…",""],["Déploiement du rançongiciel sur 48 postes","r"],["Chiffrement programmé dans 40 minutes","r"]];
   return `<div class="intro" role="dialog" aria-label="Cinématique d'ouverture"><div class="tx">${lines.map((l,i)=>`<p class="${l[1]}" style="animation-delay:${.3+i*.7}s">&gt; ${esc(l[0])}</p>`).join("")}<div class="pb"><i></i></div>
-    <div class="end"><b>40:00</b><span>L'attaque a commencé. À vos tablettes !</span></div></div><button>Passer</button></div>`;
+    <div class="end"><b>40:00</b><span>L'attaque a commencé. À vos postes !</span></div></div><button>Passer</button></div>`;
 }
 
 function vAnim(){
@@ -565,7 +624,7 @@ function vAnim(){
     </section>
   </div>
   <div class="ctrl">${ctrl}</div>${conf}
-  ${dbState==="off" ? '<p class="note">Le classement partagé n\'est pas disponible sur cet appareil : configurez Firebase (voir le README) ou ouvrez le jeu depuis claude.ai pour que les tablettes et cet écran se synchronisent.</p>' : ""}
+  ${dbState==="off" ? '<p class="note">Le classement partagé n\'est pas disponible sur cet appareil : configurez Firebase (voir le README) ou ouvrez le jeu depuis claude.ai pour que les ordinateurs des équipes et cet écran se synchronisent.</p>' : ""}
   <div class="teamsg">${rk.length ? rk.map((x,i) => `<div class="tc ${i===0&&x.t.finishedAt?"first":""}">
      <div class="pos">${i+1}</div>
      <div><div class="tn">${esc(x.t.name||defName(x.id))}</div><div class="st ${x.t.finishedAt?"done":""}">${x.t.finishedAt ? "Attaque stoppée" : x.t.stage>=N ? "Code final" : "Épreuve "+(x.t.stage+1)+" : "+EPREUVES[x.t.stage].titre}</div>${tilesHtml(x.t.finishedAt?N:x.t.stage)}</div>
@@ -617,13 +676,13 @@ function vTeam(id){
   const g = gameOr(), t = teamOf(id);
   const name = (t && t.name) || (G.teams[id] && G.teams[id].name) || defName(id);
   if(g.status === "attente" || (g.status !== "en cours" && !t)){
-    return `<div class="mission"><div class="nm">${esc(name)}<small>En attente du lancement</small></div>${tilesHtml(0)}<div></div></div>
+    return `<div class="mission"><div class="nm">${esc(name)}<small>En attente du lancement</small></div>${tilesHtml(0)}<div></div></div>${shareBanner()}
     <div class="card"><div class="eyebrow">Préparation</div><h2>Choisissez votre nom d'équipe</h2>
-    <p class="lead">Le jeu commencera dès que l'animateur lancera la partie. Montez le son de la tablette.</p>
+    <p class="lead">Le jeu commencera dès que l'animateur lancera la partie. Montez le son de l'ordinateur.</p>
     <div class="row"><input id="tname" maxlength="30" value="${esc(name)}" aria-label="Nom de l'équipe"><button data-act="nom">Enregistrer le nom</button></div>
     ${L().nomOk ? '<div class="fb">Nom enregistré.</div>' : ""}
     <h3 style="margin-top:22px">Répartissez les rôles</h3><div class="roles">${ROLES.map((r,i)=>`<span><b>${i+1}</b> ${r}</span>`).join("")}</div>
-    ${dbState==="off" ? `<p class="note">Mode autonome : cette tablette n'est pas reliée à l'écran animateur.</p><div class="row"><button class="pri" data-act="soloStart">Lancer le chrono sur cette tablette</button></div>` : ""}
+    ${dbState==="off" ? `<p class="note">Mode autonome : cet ordinateur n'est pas relié à l'écran animateur.</p><div class="row"><button class="pri" data-act="soloStart">Lancer le chrono sur cet ordinateur</button></div>` : ""}
     </div>`;
   }
   if(!t && g.status==="en cours"){ ensureTeam(); return `<div class="card"><h2>Connexion à la partie…</h2><p class="lead">La partie a commencé, votre équipe arrive.</p></div>`; }
@@ -632,7 +691,7 @@ function vTeam(id){
   const bar = `<div class="mission"><div class="nm">${esc(t.name||name)}<small>${t.finishedAt ? "Attaque stoppée" : t.stage>=N ? "Code final" : "Épreuve "+(t.stage+1)+" sur "+N}</small></div>
     ${tilesHtml(shown)}
     <div class="mr"><span class="k">Temps</span><span class="v clock" data-k="tot" data-id="${id}">${fmt(total(t))}</span><span class="k">Pénalités : ${Math.round((t.pen||0)/60)} min</span>
-    <div class="mthreat"><span>Attaquant ${threat().pct} %</span><i><b style="width:${threat().pct}%"></b></i></div></div></div>`;
+    <div class="mthreat"><span>Attaquant ${threat().pct} %</span><i><b style="width:${threat().pct}%"></b></i></div></div></div>` + shareBanner();
   const modal = teamModal(id, t, g);
   if(t.finishedAt){
     const rk = ranking(), pos = rk.findIndex(x => x.id===id)+1;
@@ -990,6 +1049,9 @@ app.addEventListener("click", ev => {
       const tr = {...(t.tr||{})}; if(!ok) tr.contre = (tr.contre||0)+1;
       L().mFb = {ok, exp:at.exp}; saveTeam(id, {...t, ah:[...(t.ah||[]), inc.key], pen:(t.pen||0)+(ok?0:PEN), tr, log:addLog(t, ok?"def":"trap", ok?"":"contre")}); ok ? sfx("good") : sfx("bad"); break; }
     case "mOk": L().mFb = null; render(); break;
+    case "shareStart": startShare(); break;
+    case "shareStop": stopShare(); break;
+    case "zoom": openZoom(d.id); break;
     case "arreter": saveGame({...gameOr(), status:"terminee"}); break;
     case "reset": L().confReset = true; render(); break;
     case "resetNo": L().confReset = false; render(); break;
@@ -1067,7 +1129,7 @@ app.addEventListener("keydown", ev => {
 /* ========================================================= Rendu */
 let last = "";
 function render(){
-  renderInner(); mount3D(); soundButton();
+  renderInner(); mount3D(); soundButton(); paintScreens();
   if(SND.ringWant && AC) ringStart(); else ringStop();
 }
 function renderInner(){
@@ -1133,6 +1195,7 @@ function start(saved){
     db.doc("game/state").onSnapshot(s => { if(s.exists) G.game = s.data(); else if(!s.metadata?.fromCache) G.game = null; last = ""; render(); }, e => console.log(e));
     db.collection("teams").onSnapshot(q => { const n = {}; q.docs.forEach(d => { const v = d.data(); n[d.id || v.id] = v; }); G.teams = {...G.teams, ...n};
       if(!q.metadata?.fromCache) teamsLoaded = true; last = ""; render(); }, e => console.log(e));
+    if(route().v === "sup") db.collection("screens").onSnapshot(q => { q.docs.forEach(d => { const v = d.data(); G.screens[d.id || v.id] = v; }); paintScreens(); }, e => console.log(e));
   }).catch(() => { clearTimeout(timer); dbState = "off"; last = ""; render(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
